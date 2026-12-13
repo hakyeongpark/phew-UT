@@ -1,0 +1,9 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="29.8716" height="29.8716" viewBox="0 0 29.8716 29.8716" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path id="animation particle" d="M13.2119 1.15822C13.8424 -0.386077 16.0292 -0.386074 16.6597 1.15823L17.9855 4.40552C19.3726 7.8029 22.0688 10.499 25.4661 11.8861L28.7134 13.2119C30.2577 13.8424 30.2577 16.0292 28.7134 16.6597L25.4661 17.9855C22.0687 19.3726 19.3726 22.0688 17.9855 25.4661L16.6597 28.7134C16.0292 30.2577 13.8424 30.2577 13.2119 28.7134L11.8861 25.4661C10.499 22.0687 7.8029 19.3726 4.40552 17.9855L1.15822 16.6597C-0.386077 16.0292 -0.386074 13.8424 1.15823 13.2119L4.40552 11.8861C7.8029 10.499 10.499 7.8029 11.8861 4.40552L13.2119 1.15822Z" fill="url(#paint0_linear_0_26)"/>
+<defs>
+<linearGradient id="paint0_linear_0_26" x1="14.9358" y1="-3.06417" x2="14.9358" y2="32.9358" gradientUnits="userSpaceOnUse">
+<stop stop-color="white"/>
+<stop offset="1" stop-color="white" stop-opacity="0.4"/>
+</linearGradient>
+</defs>
+</svg>

@@ -1,0 +1,33 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="21.9049" height="26.7133" viewBox="0 0 21.9049 26.7133" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="&#236;&#153;&#184;&#235;&#182;&#128;" filter="url(#filter0_ii_0_27)">
+<use xlink:href="#stroke0_0_27" fill="url(#paint0_radial_0_27)"/>
+<use xlink:href="#stroke0_0_27" fill="url(#paint1_linear_0_27)" fill-opacity="0.42"/>
+</g>
+<defs>
+<filter id="filter0_ii_0_27" x="0" y="-1.78571" width="23.8134" height="29.9499" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dy="1.45089"/>
+<feGaussianBlur stdDeviation="1.33929"/>
+<feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1"/>
+<feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0"/>
+<feBlend mode="normal" in2="shape" result="effect1_innerShadow_0_27"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dx="2.90179" dy="-1.78571"/>
+<feGaussianBlur stdDeviation="0.954241"/>
+<feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0.92549 0 0 0 0 0.643137 0 0 0 0 0.509804 0 0 0 0.5 0"/>
+<feBlend mode="normal" in2="effect1_innerShadow_0_27" result="effect2_innerShadow_0_27"/>
+</filter>
+<radialGradient id="paint0_radial_0_27" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(2.45762 13.3566) rotate(35.8552) scale(15.6885 12.8646)">
+<stop stop-color="#F5BDA9"/>
+<stop offset="1" stop-color="#FEDFCE"/>
+</radialGradient>
+<linearGradient id="paint1_linear_0_27" x1="10.9524" y1="1.06263e-07" x2="6.25091" y2="26.7133" gradientUnits="userSpaceOnUse">
+<stop stop-color="#F5BDA9" stop-opacity="0"/>
+<stop offset="1" stop-color="#EBB492"/>
+</linearGradient>
+<path id="stroke0_0_27" d="M6.95057 0.0952447C12.1037 -0.476627 20.3519 1.3576 21.7463 10.2407C23.1448 19.1238 14.9679 25.6812 10.1424 26.4564C5.32107 27.2316 1.31872 26.1302 0 24.7789L6.94637 0.0994817L6.95057 0.0952447Z"/>
+</defs>
+</svg>

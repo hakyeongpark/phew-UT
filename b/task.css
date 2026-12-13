@@ -1,0 +1,56 @@
+/* 자동 생성: tools/extract-task.mjs · 1차 원본과 같은 과제 창 */
+.tw{position:absolute;left:76px;top:104px;width:900px;height:660px;z-index:2;background:#fff;border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.35);display:flex;flex-direction:column;overflow:hidden;color:#222831}
+.tw .twh{height:56px;flex:none;display:flex;align-items:center;gap:12px;padding:0 20px;border-bottom:1px solid #E5E8EC}
+.tw .twh b{font-size:16px;font-weight:600}
+.tw .twcnt{font-size:13px;color:#646D79}
+.tw .twtm{margin-left:auto;font-size:14px;font-weight:600;color:#4C5561;font-variant-numeric:tabular-nums}.tw .twtm.held{color:#A7ADB8}
+.tw.twdl .twtm{color:#EF4444}
+.tw .twbody{flex:1;min-height:0;display:flex}
+.tw .twside{width:220px;flex:none;border-right:1px solid #E5E8EC;padding:16px 12px;display:flex;flex-direction:column;gap:6px;background:#F9FAFB}
+.tw .twp{padding:10px 12px;border-radius:10px;font-size:13px;color:#4C5561;display:flex;justify-content:space-between}
+.tw .twp.on{background:#FFEDD8;color:#222831;font-weight:600}
+.tw .twp.fin{color:#A7ADB8}
+.tw .twmemo{margin-top:auto;font-size:12px;line-height:1.6;color:#646D79}
+.tw .twmain{flex:1;min-width:0;padding:28px 32px;display:flex;flex-direction:column;gap:14px}
+.tw .twkind{font-size:12px;font-weight:700;color:#F8760C}
+.tw .twq{font-size:15px;line-height:1.6;color:#646D79}
+.tw .twsrc{padding:16px 18px;border-radius:12px;background:#F9FAFB;border:1px solid #E5E8EC;font-size:16px;line-height:1.7;color:#222831;white-space:pre-wrap}
+.tw .twchips{display:flex;gap:8px}
+.tw .twchips button{height:34px;padding:0 14px;border-radius:999px;border:1px solid #CDD2D9;font-size:13px;color:#4C5561}
+.tw .twchips button.on{background:#222831;border-color:#222831;color:#fff}
+.tw .twans{width:100%;border:1.5px solid #CDD2D9;border-radius:12px;padding:12px 14px;font-size:15px;line-height:1.6;color:#222831;outline:0;font-family:inherit;resize:none;background:#fff}
+.tw .twans:focus{border-color:#FF8B24}
+.tw textarea.twans{height:120px}
+.tw .twfoot{margin-top:auto;display:flex;align-items:center;gap:12px}
+.tw .twnote{font-size:12px;color:#A7ADB8}
+.tw .twgo{margin-left:auto;height:44px;padding:0 22px;border-radius:12px;background:#FF8B24;color:#fff;font-size:15px;font-weight:600}
+.tw .twgo:disabled{background:#E5E8EC;color:#A7ADB8;cursor:default}
+.tw .twback{height:44px;padding:0 18px;border-radius:12px;background:#F2F4F6;color:#4C5561;font-size:15px;font-weight:600}.tw .twback:disabled{opacity:.45;cursor:default}
+.tw .twguide{font-size:13px;line-height:1.6;color:#4C5561;background:#FFF6EC;border-radius:10px;padding:8px 12px;margin-top:-4px}
+.tw.twdl{box-shadow:0 24px 60px rgba(18,23,29,.28),0 0 0 2px rgba(239,68,68,.35)}
+.tw.twdl .twtm{background:#FEECEC;color:#E5484D;padding:5px 12px;border-radius:9px;font-size:16px;font-weight:700}
+.tw.urg .twtm{background:#EF4444;color:#fff;animation:urgp 1s ease infinite}
+.tw .twbar{height:5px;background:#F1F3F5;overflow:hidden}.tw .twbar i{display:block;height:100%;width:100%;background:#F8760C;transition:width 1s linear,background .4s}
+.tw.urg .twbar i{background:#EF4444}
+.tw{position:relative}
+.tw .twstep{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:#222831;margin-top:2px}.tw .twstep i{flex:none;width:20px;height:20px;border-radius:10px;background:#F8760C;color:#fff;font-style:normal;font-size:12px;display:flex;align-items:center;justify-content:center}.tw .twstep span{font-weight:400;font-size:12px;color:#646D79}
+.tw .twchips button{height:auto;padding:7px 14px;border-radius:12px;display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left}.tw .twchips button b{font-size:14px;font-weight:700}.tw .twchips button small{font-size:11px;color:#8A93A0}.tw .twchips button.on small{color:#D5D9DF}.tw .twnote.ok{color:#1F9D57}
+.tw{background:#1B1D21;color:#ECEEF1}
+.tw .twh{border-bottom-color:#2C3036}.tw .twh b{color:#F4F5F7}.tw .twcnt{color:#9AA3AE}.tw .twtm{color:#C5CBD3}.tw .twtm.held{color:#6B7480}
+.tw .twside{background:#16181B;border-right-color:#2C3036}.tw .twp{color:#9AA3AE}.tw .twp.on{background:rgba(255,139,36,.2);color:#fff}.tw .twp.fin{color:#5C6470}.tw .twmemo{color:#8A93A0}
+.tw .twkind{color:#FF9A45}.tw .twq{color:#B4BBC5}.tw .twsrc{background:#23262B;border-color:#32363D;color:#F4F5F7}
+.tw .twchips button{border-color:#3A3F47;color:#D5D9DF;background:#1F2226}.tw .twchips button small{color:#8A93A0}.tw .twchips button.on{background:#ECEEF1;border-color:#ECEEF1;color:#1B1D21}.tw .twchips button.on small{color:#4C5561}
+.tw .twans{background:#16181B;border-color:#3A3F47;color:#F4F5F7}.tw .twans::placeholder{color:#6B7480}.tw .twans:focus{border-color:#FF8B24}
+.tw .twnote{color:#8A93A0}.tw .twnote.ok{color:#4ADE80}.tw .twgo:disabled{background:#2C3036;color:#6B7480}.tw .twback{background:#2C3036;color:#D5D9DF}
+.tw .twguide{background:rgba(255,139,36,.14);color:#F0D2B4}.tw .twstep{color:#F4F5F7}.tw .twstep span{color:#9AA3AE}
+.tw .twbar{background:#2C3036}.tw.twdl .twtm{background:rgba(239,68,68,.2);color:#FF8A8A}.tw.urg .twtm{background:#EF4444;color:#fff}
+.tw .tup{background:rgba(27,29,33,.97);color:#F4F5F7}.tw .tup p{color:#B4BBC5}.tw .tup span{color:#8A93A0}
+.tw{left:0;top:34px;width:1440px;height:866px;border-radius:0;box-shadow:none}
+.tw.twdl,body[data-appmode="work"] .tw.twdl{box-shadow:inset 0 0 0 3px rgba(239,68,68,.45)}
+.tw .twh{height:68px;padding:0 250px 0 32px}.tw .twh b{font-size:19px}.tw .twcnt{font-size:15px}.tw .twtm{font-size:17px}
+.tw .twside{width:280px;padding:24px 16px;gap:8px}.tw .twp{padding:13px 16px;font-size:16px}.tw .twmemo{font-size:14px}
+.tw .twmain{padding:52px 64px;gap:18px}.tw .twmain>*{max-width:820px}
+.tw .twkind{font-size:15px}.tw .twq{font-size:18px}.tw .twsrc{font-size:19px;padding:20px 22px}.tw .twguide{font-size:15px}
+.tw .twans{font-size:18px;padding:14px 16px}.tw textarea.twans{height:170px}
+.tw .twstep{font-size:16px}.tw .twstep span{font-size:14px}.tw .twchips button b{font-size:16px}.tw .twchips button small{font-size:13px}
+.tw .twfoot{margin-top:20px;width:100%}.tw .twnote{font-size:14px}.tw .twgo,.tw .twback{height:50px;font-size:16px}
