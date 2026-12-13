@@ -47,7 +47,12 @@ npm run dev
 
 ## 기록
 
-행동 기록은 Vercel Runtime Cache를 거쳐 진행자 화면으로 넘어가고, 캐시에는 하루만 남아요. 빠진 조각은 참가자 브라우저가 다시 보내요. 최종 기록과 메모는 진행자 브라우저의 localStorage에만 남으니 참가자마다 파일로 저장해두고, 결과 화면의 ‘파일 불러오기’로 모으세요. CSV는 1차 열(`pid,t_ms,clock,phase,screen,type,detail`)에 `task,variant,order`를 더했어요. 사진은 저장하거나 보내지 않아요.
+- 실시간: 참가자 브라우저 → `api/ut.js`(Vercel Runtime Cache, 하루) → 진행자 화면. 빠진 조각은 참가자 브라우저가 다시 보내요.
+- 백업: 참가자 브라우저가 같은 묶음을 Supabase `ut2_packs`에도 바로 넣어요. 진행자 화면이 꺼져 있어도 남아요.
+- 최종 기록(메모 포함): 진행자 브라우저의 localStorage에 남고, 진행자 화면이 Supabase `ut2_sessions`에도 넣어요. 보관 결과는 진행자 화면 위쪽에 표시돼요.
+- 결과 화면의 ‘서버에서 불러오기’에 진행자 계정으로 로그인하면 어느 컴퓨터에서든 최종 기록을 모을 수 있어요. 파일로 저장하고 불러오는 방법도 그대로 돼요.
+- Supabase는 공개 키로 넣기만 되고, 읽기와 지우기는 로그인한 진행자 계정만 돼요. 테이블은 `supabase/tables.sql`로 만들어요.
+- CSV는 1차 열(`pid,t_ms,clock,phase,screen,type,detail`)에 `task,variant,order`를 더했어요. 사진은 저장하거나 보내지 않아요.
 
 ## 폴더
 
