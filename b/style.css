@@ -133,7 +133,7 @@ input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:line
 .R .log{padding:12px 0;max-height:none;flex:1}.R .ia{padding:0}.pv{display:flex;gap:12px;align-items:center;font-size:13px;color:var(--d);margin-top:12px}.pv span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pv small{font-size:12px;color:var(--c)}.pv i{font-style:normal;min-width:18px;height:18px;border-radius:9px;background:var(--pri);color:#fff;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center}
 .R .tk{padding:8px 0;margin:0}.R .acts{position:absolute;right:24px;bottom:20px;display:flex;gap:8px}.R .acts img{width:20px}.w3 .rx{display:none}
 /* 짧은 쉼: 화면에 바로 들어온다 */
-.ov{position:absolute;inset:0;z-index:50;animation:fade .6s ease;cursor:default;user-select:none}.ov .ed{position:absolute;inset:0;pointer-events:none}
+.ov{position:absolute;inset:0;z-index:50;animation:fade .6s ease;pointer-events:none;user-select:none}.ov .ed{position:absolute;inset:0;pointer-events:none}
 .ov.breath .ed{background:#ffffff03;box-shadow:inset 0 0 120px -1px #2bfabf61;animation:edge 10s ease-in-out infinite}@keyframes edge{0%,100%{box-shadow:inset 0 0 60px -10px #2bfabf40}40%{box-shadow:inset 0 0 160px 20px #2bfabf8c}}
 .ov.eye .ed{box-shadow:inset 0 0 120px 32px #00000066;background:#00000000;animation:dark 2.5s ease forwards}@keyframes dark{to{background:#00000059}}
 .ov.stretch .ed{background:linear-gradient(#ffe0bf66,#ffedd900) 0 0/100% 243px no-repeat}.ray{position:absolute;top:0;background:linear-gradient(var(--a),#fff0);animation:ray 2.6s ease-in-out infinite alternate;transform-origin:50% 0}@keyframes ray{from{transform:scaleY(.6);opacity:.6}to{transform:scaleY(1.25)}}
@@ -150,3 +150,5 @@ input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:line
 .toast{position:absolute;left:50%;bottom:40px;transform:translateX(-50%);background:#222831f2;color:#fff;border-radius:999px;padding:12px 22px;font-size:15px;z-index:90}
 body.shot *,body.shot *::before,body.shot *::after{animation:none!important;transition:none!important}
 @media(prefers-reduced-motion:reduce){.bob,.ray,.ov .ed,.br .cr{animation:none}}
+/* 짧은 쉼 중에 위젯을 열면 쉼 그림보다 위에 둔다 */
+.work:has([data-ov]) #wg{z-index:60}

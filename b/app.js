@@ -211,26 +211,28 @@ const setProp = p => { VIEW.prop = p; VIEW.closed = false; widget(); };
 function setStage(n, tab, how){ const from = VIEW.stage; VIEW.stage = n; if (tab) VIEW.tab = tab; VIEW.prop = ''; VIEW.ddm = ''; VIEW.closed = false; if (from !== n) log('widget_stage', `${from}→${n} · ${how}`); widget(); }
 const busy = () => !!(VIEW.prop || VIEW.ov);
 
-/* ── 짧은 쉼: 묻지 않고 화면에 바로 들어오고, 더블 클릭하면 꺼진다 ── */
+/* ── 짧은 쉼: 묻지 않고 화면에 바로 들어오고, 더블 클릭하면 꺼진다. 쉬는 동안에도 뒤 화면을 그대로 누르고 쓸 수 있다 ── */
 const SH = {breath:[30,'화면을 따라서 심호흡해봐!'], eye:[20,'같이 눈 감아보자!'], stretch:[30,'쭉~ 같이 기지개 피자!']}, KO = {breath:'심호흡', eye:'눈 감기', stretch:'기지개'};
-let shT = 0;
+let shT = 0, shEnd = null;   // shEnd: 지금 나오는 짧은 쉼을 끝내는 함수
+const shStop = () => { if (shEnd) shEnd(false, '다른 쉼 고름'); };
 function short(k, why){ if (cur !== 'work' || busy()) return false; const [sec, say] = SH[k]; let left = sec;
   propose(KO[k], why); VIEW.ov = k; const started = Date.now();
   const rays = k === 'stretch' ? [[180,90,170],[420,40,120],[690,14,220],[900,70,150],[1180,30,190]].map(([l, w, h], i) => `<i class="ray" style="left:${l/14.4}%;width:${w}px;height:${h}px;--a:rgba(255,246,232,${.5 - i*.05});animation-delay:${i*.4}s"></i>`).join('') : '';
   q('#ovl').innerHTML = `<div class="ov ${k}" data-ov><div class="ed"></div>${rays}<div class="sbk"><div class="cnt"><span>${'<i></i>'.repeat(5)}</span><span id="shn">${sec}초</span></div>${k === 'breath' ? `<div class="br"><img class="cr" src="${I('5a0f129c6613b208')}" alt=""><img class="me" src="img/pray.png" alt=""></div>` : `<img class="pose" src="img/${k === 'eye' ? 'eyesclosed' : 'stretch'}.png" alt="">`}<div class="say" role="status">${say}<small>더블 클릭해서 끄기</small></div></div></div>`;
-  VIEW.hid = VIEW.closed; q('#wg').classList.add('hide'); const ip = q('#twIn'); if (ip) ip.blur(); mark();
+  VIEW.hid = VIEW.closed; q('#wg').classList.add('hide'); mark();
   const paint = () => { q('#shn').textContent = left + '초'; document.querySelectorAll('.cnt i').forEach((d, i) => d.classList.toggle('on', i <= Math.min(4, Math.floor((sec-left)/sec*5)))); }; paint();
-  const end = full => { clearInterval(shT); const s = ((Date.now() - started)/1000).toFixed(1); if (full) choose('끝까지 함'); else choose('중간에 끔', s + '초 만에'); log('rest_end', `${KO[k]} · ${s}s · ${full ? '완료' : '더블 클릭'}`); VIEW.ov = ''; q('#ovl').innerHTML = ''; resumed(KO[k]); widget(); const n = q('#twIn'); if (n) n.focus(); };
-  if (!SHOT) shT = setInterval(() => { if (--left <= 0) end(true); else paint(); }, 1000);
-  q('[data-ov]').addEventListener('dblclick', () => end(false)); return true; }
+  const end = (full, how = '더블 클릭') => { if (shEnd !== end) return; shEnd = null; document.removeEventListener('dblclick', dbl); clearInterval(shT); const s = ((Date.now() - started)/1000).toFixed(1); if (full) choose('끝까지 함'); else choose('중간에 끔', s + '초 만에'); log('rest_end', `${KO[k]} · ${s}s · ${full ? '완료' : how}`); VIEW.ov = ''; q('#ovl').innerHTML = ''; resumed(KO[k]); widget(); const n = q('#twIn'), f = document.activeElement; if (n && (!f || f === document.body)) n.focus(); };
+  const dbl = e => { if (!e.target.closest('button,input,textarea,a,#wg')) end(false); };   // 글자 고르기나 버튼 연달아 누르기로는 꺼지지 않는다
+  shEnd = end; if (!SHOT) shT = setInterval(() => { if (--left <= 0) end(true); else paint(); }, 1000);
+  document.addEventListener('dblclick', dbl); return true; }
 
 /* ── 긴 쉼 ── */
 function long(why){ if (cur !== 'work' || busy()) return false; VIEW.stage = 1; propose('긴 쉼', why); setProp('near'); if (!SHOT) setTimeout(() => { if (VIEW.prop === 'near') setProp('ask'); }, 2200); return true; }
 const RK = [['산책하기','strechside'],['스트레칭하기','stretch'],['누워 있기','sit'],['일기 쓰기','diary'],['명상하기','meditate']];
-function modal(){ VIEW.prop = ''; VIEW.ov = 'door'; q('#wg').classList.add('hide');
+function modal(){ shStop(); VIEW.prop = ''; VIEW.ov = 'door'; q('#wg').classList.add('hide');
   q('#ovl').innerHTML = `<div class="scrim"><div class="rm" role="dialog" aria-label="휴식 시작하기"><button class="x" data-a="mx" aria-label="닫기">${im('43bf1324dbcb6e4c').replace('<img', '<img width="32"')}</button><div class="drg"><div class="who">${im('3c686d615a4aa32a')}<img class="in" src="${I('49248cc567cb3e99')}" alt=""><img class="c" data-drag src="img/exhausted.png" alt="작은 나. 문으로 끌어다 놓으세요"></div><div class="gd"><b>끌어다 놓고<br>휴식 시작하기</b>${im('692eda9238d577b1')}</div><div class="dor" data-door><div><img src="img/door.png" alt="문"></div></div></div><input class="inp" id="memo" aria-label="하고 있던 업무" placeholder="하고 있던 업무를 알려주세요 (선택)"><h5>이런 휴식을 추천해요.</h5><div class="kinds">${RK.map((k, i) => `<button data-a="kind:${i}"><img src="img/${k[1]}.png" alt="">${k[0]}</button>`).join('')}</div></div></div>`; mark(); }
 let slT = 0, slFrom = 0, slSec = 0, slMin = 10;
-function startRest(min, how){ slMin = min; slSec = min * SPM; slFrom = Date.now(); log('rest_start', `${min}분 · ${how}${kind ? ' · ' + kind : ''}`); q('#ovl').innerHTML = ''; VIEW.ov = ''; VIEW.stage = 1; lastWhat = min + '분이'; setProp('dim');
+function startRest(min, how){ shStop(); slMin = min; slSec = min * SPM; slFrom = Date.now(); log('rest_start', `${min}분 · ${how}${kind ? ' · ' + kind : ''}`); q('#ovl').innerHTML = ''; VIEW.ov = ''; VIEW.stage = 1; lastWhat = min + '분이'; setProp('dim');
   clearInterval(slT); if (!SHOT) slT = setInterval(tick, 250); }
 function tick(){ const el = (Date.now() - slFrom)/1000; const n = q('.slp .n'); if (n){ n.textContent = mm(Math.min(el, slSec)); q('.pb i').style.width = Math.min(100, el/slSec*100) + '%'; }
   if (el >= slSec) endRest('시간 다 됨'); }
@@ -266,7 +268,7 @@ const ACT = {
   twChip: c => { U.chip = c; const i = q('#twIn'); if (!i.value.trim() || /^(대표|착용|디테일|색상)_?$/.test(i.value.trim())) U.draft = c + '_'; else U.draft = i.value; twRefresh(true); },
   twDone: () => { const it = TW[U.i]; if (!it) return; log('item_done', `${TWP[it.part]} #${U.i+1}${U.chip ? ' [' + U.chip + ']' : ''} · ${U.draft.trim()}`); U.ans[U.i] = {text:U.draft, chip:U.chip}; U.done.push(U.i); let j = 0; while (j < TW.length && U.done.includes(j)) j++; U.i = j; const a = U.ans[j] || {}; U.draft = a.text || ''; U.chip = a.chip || null; twRefresh(true); },
   twBack: () => { if (TW[U.i]) U.ans[U.i] = {text:U.draft, chip:U.chip}; const j = U.done.pop(), a = U.ans[j] || {}; log('item_back', '#' + (j+1)); U.i = j; U.draft = a.text || ''; U.chip = a.chip || null; twRefresh(true); },
-  pill: () => { if (VIEW.ov) return; if (VIEW.closed){ VIEW.closed = false; widget(); log('widget_open', '상단바'); } else if (!VIEW.prop && VIEW.stage === 1) setStage(2, 'track', '상단바'); },
+  pill: () => { if (VIEW.ov && !shEnd) return; if (shEnd && q('#wg').classList.contains('hide')){ VIEW.closed = false; widget(); log('widget_open', '상단바 · 짧은 쉼 중'); } else if (VIEW.closed){ VIEW.closed = false; widget(); log('widget_open', '상단바'); } else if (!VIEW.prop && VIEW.stage === 1) setStage(2, 'track', '상단바'); },
   wx: () => { if (VIEW.prop){ choose('닫기'); setStage(1, '', '닫기'); } else if (VIEW.stage > 1) setStage(1, '', '닫기'); else { VIEW.closed = true; widget(); log('widget_close', '위젯 숨김'); toast('상단바의 작은 나를 누르면 다시 나와요'); } },
   px: () => { choose('닫기'); setStage(1, '', '제안 닫기'); },
   stage: (n, t) => setStage(+n, t, '버튼'), nav: t => { VIEW.tab = t; VIEW.ddm = ''; widget(); }, more: () => VIEW.stage === 3 ? toast('최근 흐름을 모두 보고 있어요') : setStage(3, '', '더보기'),
@@ -275,7 +277,7 @@ const ACT = {
   accept: () => { choose('수락'); modal(); }, say: t => say(t), send: () => say(q('#ci').value),
   mx: () => { log('rest_cancel', '문 앞에서 닫음'); VIEW.ov = ''; q('#ovl').innerHTML = ''; setStage(1, '', '닫기'); },
   kind: i => { kind = RK[i][0]; document.querySelectorAll('.kinds button').forEach((b, k) => b.classList.toggle('on', k === +i)); },
-  rest: k => { log('self_rest', k); VIEW.stage = 1; widget(); if (k === 'long') modal(); else short(k, '직접 고름'); },
+  rest: k => { shStop(); log('self_rest', k); VIEW.stage = 1; widget(); if (k === 'long') modal(); else short(k, '직접 고름'); },
   free: () => { log('self_rest', restMin + '분'); startRest(restMin, '시간 정해서 쉬기'); },
   sleep, wake: () => endRest('일하러 가기'), mute: () => { S.mute = !S.mute; q('.snd').classList.toggle('off', S.mute); },
   hide: () => { S.hide = !S.hide; save(); q('.slp').classList.toggle('hid', S.hide); q('.hb .tg').classList.toggle('on', S.hide); },
