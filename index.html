@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>phew</title>
+<link rel="icon" href="brand/favicon.svg" type="image/svg+xml"><link rel="icon" href="brand/favicon.png" type="image/png" sizes="120x120"><link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
+<meta name="description" content="스스로를 밀어붙이는 자율노동자에게 ‘작은 나’를 통한 부드러운 휴식을 제안하는 솔루션"><meta property="og:type" content="website"><meta property="og:site_name" content="phew"><meta property="og:title" content="phew"><meta property="og:description" content="스스로를 밀어붙이는 자율노동자에게 ‘작은 나’를 통한 부드러운 휴식을 제안하는 솔루션"><meta property="og:image" content="https://phew-ut2.vercel.app/brand/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="phew"><meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="runner.css">
 </head>
 <body>
@@ -15,7 +17,7 @@ const $ = document.getElementById('app'), code = (new URLSearchParams(location.s
 let P = null, box = null;
 const on = (id, f) => document.getElementById(id).onclick = f;
 const page = h => { box = null; $.innerHTML = `<main class="wrap"><section class="panel">${h}</section></main>`; scrollTo(0, 0); };
-const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch {} };
+const keep = () => { seal(); try { localStorage.setItem(KEY, JSON.stringify(P)); } catch {} };
 
 /* ── 기록 보내기: packs[n-1] = n번째 묶음. 원본은 이 브라우저에 남고, 실패하면 다시 보낸다 ── */
 let buf = [], busy = false, beat = 0, lastCmd = 0, want = [], gone = false;
@@ -69,6 +71,7 @@ function talk(){ const s = step(), p = T(); page(`<p class="k">과제 ${p.id}</p
     ev('score', {i:P.at, scores:sc, pref: pr === 'px' ? 'same' : s.o[+pr[1]]}); go('wait'); }); }
 function wait(){ const last = P.at === P.steps.length - 1; page(`<h1>잠깐 이야기 나눠요</h1><p class="lead">진행자와 이야기를 마치면 ${last ? '마무리할게요' : '다음 과제로 넘어가요'}.</p><div class="foot"><span></span><button class="b" id="n">${last ? '마치기' : '다음 과제로'}</button></div>`); on('n', adv); }
 function done(){ page(`<h1>수고하셨어요. 정말 고마워요!</h1><p class="lead" id="left">기록을 보내고 있어요. 이 창을 닫지 말아주세요.</p>`); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
+addEventListener('pagehide', () => { if (P) keep(); });   // 아직 못 보낸 기록도 남겨서, 다시 열면 이어서 보낸다
 addEventListener('beforeunload', e => { if (P && (box || P.sent < P.packs.length || buf.length)) e.preventDefault(); });
 
 /* ── 들어오기 ── */
