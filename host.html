@@ -43,7 +43,7 @@ const KEYS = new Set(['proposal','choice','rest_start','rest_end','self_rest','m
 
 async function live(r, key){
   const HK = 'phew-ab-h-' + r; let H = null; try { H = JSON.parse(localStorage.getItem(HK)); } catch {}
-  if (!H) try { const {conf} = await api({op:'join', r}); H = {conf, notes:[], sid:'', packs:{}}; } catch (e) { location.hash = ''; alert('이 세션을 열 수 없어요. 새로 만들어주세요.'); return; }
+  if (!H) try { const {conf} = await joinRoom(r); H = {conf, notes:[], sid:'', packs:{}}; } catch (e) { location.hash = ''; alert('이 세션을 열 수 없어요. 새로 만들어주세요.'); return; }
   const C = H.conf, url = new URL('./?r=' + r, location.href.split('#')[0].replace(/host\.html.*$/, '')).href;
   let have = 0, st = null, off = 0, seen = 0, netErr = false, dirty = false, R, runAt = 0, wants = '', cmd = H.ended ? {id:H.ended, act:'end'} : null;
   const reset = () => { R = {id:r, pid:C.pid, started:C.made, steps:C.steps, runs:[], talks:[], notes:H.notes, stopped:!!H.ended}; st = null; runAt = 0; };

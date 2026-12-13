@@ -75,7 +75,7 @@ addEventListener('beforeunload', e => { if (P && (box || P.sent < P.packs.length
 (async () => {
   if (!code) return page(`<p class="k">phew 2차 UT</p><h1>진행자가 보낸 링크로 들어와 주세요</h1><p class="lead">참가자마다 링크가 달라요.</p><div class="foot"><span></span><a class="b" href="host.html">진행자예요</a></div>`);
   try { P = JSON.parse(localStorage.getItem(KEY)); } catch {}
-  if (!P) try { const {conf} = await api({op:'join', r:code}); P = {sid:Math.random().toString(36).slice(2, 12).padEnd(6, '0'), steps:conf.steps, at:0, st:'intro', packs:[], sent:0, cmd:''};
+  if (!P) try { const {conf} = await joinRoom(code); P = {sid:Math.random().toString(36).slice(2, 12).padEnd(6, '0'), steps:conf.steps, at:0, st:'intro', packs:[], sent:0, cmd:''};
     for (const k of ['ab-state-a', 'ab-state-b']) localStorage.removeItem(k); for (const k of Object.keys(localStorage)) if (k.startsWith('phew-ab-p-')){ const o = JSON.parse(localStorage[k] || '{}'); if (o.st === 'done' && o.sent >= (o.packs || []).length) localStorage.removeItem(k); } }
   catch (e) { return page(`<h1>${e.code === 404 || e.code === 400 ? '이 링크는 지금 열려 있지 않아요' : '연결이 잠깐 끊겼어요'}</h1><p class="lead">${e.code === 404 || e.code === 400 ? '진행자에게 새 링크를 받아주세요.' : '인터넷 연결을 확인하고 다시 시도해주세요.'}</p><div class="foot"><span></span><button class="b pri" onclick="location.reload()">다시 시도</button></div>`); }
   go(P.st === 'run' ? 'scene' : P.st);

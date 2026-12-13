@@ -39,3 +39,5 @@ window.gate = async open => { const ok = p => api({op:'pin', pin:p}); if (PIN())
   m.firstChild.onsubmit = async x => { x.preventDefault(); if (!i.value || b.disabled) return; b.disabled = true; e.textContent = '';
     try { await ok(i.value); sessionStorage.setItem('phew-ab-pin', i.value); m.remove(); open(); } catch (r) { e.textContent = r.code === 403 ? '비밀번호가 맞지 않아요.' : '연결이 잠깐 끊겼어요. 다시 해주세요.'; b.disabled = false; i.select(); } }; };
 window.api = async o => { const r = await fetch('/api/ut', {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify(o)}), j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || '연결 오류'), {code:r.status}); return j; };
+/* 세션 정보 받기: 방금 만든 세션이 서버에 잠깐 안 보일 수 있어서 몇 번 다시 해본다 */
+window.joinRoom = async r => { for (let n = 0; ; n++) try { return await api({op:'join', r}); } catch (e) { if (n >= 4 || e.code === 400) throw e; await new Promise(k => setTimeout(k, 700)); } };
