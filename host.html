@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>phew 2차 UT 진행자</title>
+<link rel="stylesheet" href="runner.css">
+<style>
+#live{height:100vh;display:grid;grid-template:auto 1fr/300px 1fr 340px;gap:12px;padding:12px}#live>*{background:#fff;border-radius:16px;min-width:0;min-height:0}
+.top{grid-column:1/-1;display:flex;align-items:center;gap:16px;padding:12px 18px;flex-wrap:wrap}.top h1{font-size:19px}.top .g{flex:1}.st{font-size:14px;font-weight:600;color:var(--c)}.st.ok{color:#14804a}.st.no{color:#c22a1c}
+.col{padding:18px;overflow:auto;display:flex;flex-direction:column}.col h2{margin:0 0 10px;font-size:16px}.col h2:not(:first-child){margin-top:22px}
+#tm{font-size:38px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}#tm.over{color:#c22a1c}#tm small{font-size:17px;font-weight:600;color:var(--c)}
+.steps{list-style:none;padding:0;font-size:14px;color:var(--c)}.steps li{padding:5px 0;display:flex;justify-content:space-between;gap:8px}.steps .now{color:var(--pt);font-weight:700}.steps .ok{color:var(--t)}
+#log{flex:1;overflow:auto;font-size:14px;line-height:1.5}#log div{display:grid;grid-template-columns:52px 92px 1fr;gap:10px;padding:5px 4px;border-bottom:1px solid #f1f3f5;overflow-wrap:anywhere}#log time{color:var(--c);font-variant-numeric:tabular-nums}#log b{font-weight:600}#log .hd{display:block;font-weight:700;background:#f4f5f7;border-radius:8px;padding:7px 10px;margin:10px 0 4px;border:0}#log .key b{color:var(--pt)}#log:not(.all) .minor{display:none}
+#notes{flex:1;overflow:auto;margin-top:12px;min-height:80px}#notes div{border-bottom:1px solid var(--ln);padding:9px 0;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}#notes small{display:flex;justify-content:space-between;color:var(--c);font-size:13px;white-space:normal}#notes button{color:var(--c);font-size:13px;text-decoration:underline}
+.link{display:flex;gap:8px;margin-top:8px}.link input{font-size:14px;padding:9px 12px}
+@media(max-width:1000px){#live{height:auto;grid-template:auto/1fr}#log{max-height:60vh}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="plan.js"></script>
+<script>
+(() => {
+const $ = document.getElementById('app'), g = id => document.getElementById(id), LAST = 'phew-ab-last', rnd = n => [...crypto.getRandomValues(new Uint8Array(n))].map(x => '0123456789abcdefghijklmnopqrstuvwxyz'[x % 36]).join('');
+const f = x => Math.floor(x/60) + ':' + String(Math.floor(x % 60)).padStart(2, '0');
+function setup(){
+  const n = loadS().length; let old = null; try { old = JSON.parse(localStorage.getItem(LAST)); } catch {}
+  $.innerHTML = `<main class="wrap"><section class="panel"><p class="k">진행자 준비</p><h1>2차 UT를 시작할게요</h1><p class="lead">참가자에게 보낼 링크를 만들어요. 참가자가 들어오면 이 화면에서 행동을 실시간으로 보고 메모할 수 있어요.</p>
+  ${old ? `<div class="todo" style="font-size:16px">지난번에 연 세션: ${escH(old.pid)}<div class="row" style="margin-top:12px"><button class="b s" id="cont">다시 열기</button></div></div>` : ''}
+  <h2><label for="pid">참가자 번호</label></h2><input type="text" id="pid" maxlength="20" value="P${String(n + 1).padStart(2, '0')}"><p class="sm">실명 대신 번호나 별명을 써주세요.</p>
+  <h2>과제와 보여줄 순서</h2>${PLAN.map((p, i) => `<label class="ck"><input type="checkbox" data-t="${p.id}" checked><span>${p.id}. ${p.name} <small>${p.min*2 + p.talk}분</small></span><select data-o="${p.id}" aria-label="${p.name} 순서">${['ab','ba'].map(o => `<option value="${o}" ${((n + i) % 2 ? 'ba' : 'ab') === o ? 'selected' : ''}>${o === 'ab' ? '원본 먼저' : '개선안 먼저'}</option>`).join('')}</select></label>`).join('')}
+  <p class="sm">참가자에게는 원본인지 개선안인지, 시간이 얼마나 지났는지 보이지 않아요.</p><p class="sm" id="err" role="alert" style="color:#c22a1c"></p>
+  <div class="foot"><a class="b" href="results.html">결과 보기</a><button class="b pri" id="go">참가자 링크 만들기</button></div></section></main>`;
+  if (old) g('cont').onclick = () => { location.hash = old.r + '.' + old.key; };
+  g('go').onclick = async () => { const ts = [...document.querySelectorAll('[data-t]:checked')].map(c => +c.dataset.t); if (!ts.length){ g('err').textContent = '과제를 하나 이상 골라주세요.'; return; }
+    const steps = []; ts.forEach(t => { const o = document.querySelector(`[data-o="${t}"]`).value; [...o].forEach((v, i) => steps.push({type:'run', task:t, v, i})); steps.push({type:'talk', task:t, o}); });
+    const r = rnd(12), key = rnd(24), conf = {pid:g('pid').value.trim() || 'P00', steps, made:Date.now()}; g('go').disabled = true;
+    try { await api({op:'open', r, key, conf}); localStorage.setItem('phew-ab-h-' + r, JSON.stringify({conf, notes:[], sid:'', packs:{}})); localStorage.setItem(LAST, JSON.stringify({r, key, pid:conf.pid})); location.hash = r + '.' + key; }
+    catch (e) { g('err').textContent = '링크를 만들지 못했어요. 잠시 뒤에 다시 해주세요. (' + e.message + ')'; g('go').disabled = false; } };
+}
+const KO = {click:'누름', tap:'탭', screen:'화면 이동', state:'화면 상태', proposal:'쉼 제안', choice:'선택', first_response:'첫 반응', rest_start:'쉼 시작', rest_end:'쉼 끝', resume:'업무 복귀', resume_first_input:'다시 입력', typing_start:'입력 시작', item_done:'항목 완료', item_back:'이전 항목', widget_stage:'위젯 크기', widget_move:'위젯 옮김', widget_tap:'위젯 누름', widget_open:'위젯 열기', widget_close:'위젯 숨김', resize_miss:'크기 실패', drag_miss:'끌기 실패', self_rest:'스스로 쉼', rest_cancel:'쉼 취소', rest_memo:'업무 메모', sleep_on:'화면 재움', chat:'채팅', paste_blocked:'붙여넣기 막힘', blocked:'막힘', photo:'사진', missed:'제안 놓침', reopen:'다시 열기', bubble_open:'말풍선 엶', block_start:'업무 시작', segment_done:'과제 끝', eye_sound:'알림 소리'};
+const KEYS = new Set(['proposal','choice','rest_start','rest_end','self_rest','missed','paste_blocked','blocked','resize_miss','drag_miss','rest_cancel','widget_tap','chat']), MINOR = new Set(['tap','state','screen','block_start','bubble_open']);
+
+async function live(r, key){
+  const HK = 'phew-ab-h-' + r; let H = null; try { H = JSON.parse(localStorage.getItem(HK)); } catch {}
+  if (!H) try { const {conf} = await api({op:'join', r}); H = {conf, notes:[], sid:'', packs:{}}; } catch (e) { location.hash = ''; alert('이 세션을 열 수 없어요. 새로 만들어주세요.'); return; }
+  const C = H.conf, url = new URL('./?r=' + r, location.href.split('#')[0].replace(/host\.html.*$/, '')).href;
+  let have = 0, st = null, off = 0, seen = 0, netErr = false, dirty = false, R, runAt = 0, wants = '', cmd = null;
+  const reset = () => { R = {id:r, pid:C.pid, started:C.made, steps:C.steps, runs:[], talks:[], notes:H.notes}; st = null; runAt = 0; };
+  const nm = i => { const s = C.steps[i]; return s ? PLAN.find(p => p.id === s.task).name : ''; }, ver = s => s.v === 'a' ? '원본' : '개선안';
+  $.innerHTML = `<div id="live"><header class="top"><h1>${escH(C.pid)}</h1><span class="st" id="net">참가자를 기다리는 중</span><span class="g"></span><button class="b s" id="cp">참가자 링크 복사</button><button class="b s" id="cph">진행자 링크 복사</button><a class="b s" href="results.html" target="_blank">결과 보기</a><button class="b s" id="new">새 참가자</button></header>
+  <section class="col"><h2 id="what">시작 전</h2><div id="tm">0:00</div><p class="sm" id="lim"></p><div class="row" style="margin-top:14px"><button class="b s pri" id="next" disabled>다음으로 넘기기</button><button class="b s" id="skip" hidden>못 마침으로 넘기기</button></div><p class="sm" id="cst" role="status"></p><div id="ask"></div><h2>진행 순서</h2><ul class="steps" id="steps"></ul></section>
+  <section class="col"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">행동 기록</h2><label class="sm" style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="all"> 탭 좌표까지 모두 보기</label></div><div id="log" tabindex="0" aria-label="행동 기록"></div></section>
+  <section class="col"><h2><label for="memo">메모</label></h2><textarea id="memo" placeholder="Enter로 저장, Shift+Enter로 줄바꿈"></textarea><div class="row" style="margin-top:8px"><button class="b s pri" id="add">메모 저장</button><button class="b s" id="file">파일로 저장</button></div><div id="notes"></div></section></div>`;
+  const L = g('log'); const intro = document.createElement('p'); intro.className = 'lead'; intro.style.fontSize = '15px'; intro.innerHTML = `참가자에게 이 링크를 보내주세요.<span class="link"><input type="text" readonly value="${escH(url)}" aria-label="참가자 링크"></span>`; L.append(intro);
+  const copy = (b, t) => async () => { const o = b.textContent; try { await navigator.clipboard.writeText(t); b.textContent = '복사했어요'; } catch { prompt('복사해주세요', t); } setTimeout(() => b.textContent = o, 1500); };
+  g('cp').onclick = copy(g('cp'), url); g('cph').onclick = copy(g('cph'), location.href); g('all').onchange = e => { L.classList.toggle('all', e.target.checked); L.scrollTop = 9e9; };
+  g('new').onclick = () => { if ((!st || st.st !== 'done') && st && !confirm('아직 끝나지 않았어요. 지금까지의 기록은 저장해두고 새 참가자로 넘어갈까요?')) return; save(); location.hash = ''; };
+  const line = (cls, h) => { const near = L.scrollHeight - L.scrollTop - L.clientHeight < 80, d = document.createElement('div'); d.className = cls; d.innerHTML = h; L.append(d); if (near) L.scrollTop = 9e9; };
+  const nice = e => { let d = e.d || ''; if (e.y === 'tap'){ const [xy, s, a, l] = d.split('|'); return `${l || a || '빈 곳'} (${xy}) ${s}`; } if (e.y === 'click'){ const k = d.split(' · '); return k.length > 1 ? k.slice(1).join(' · ') : d; } return d; };
+  function eat(e, rt){ dirty = true;
+    if (e.k === 'stage'){ st = {i:e.i, st:e.st, rt}; const s = C.steps[e.i];
+      if (e.st === 'run'){ runAt = rt; R.runs = R.runs.filter(x => !(x.task === s.task && x.v === s.v)); R.runs.push({task:s.task, v:s.v, i:s.i, at:e.at, ms:0, done:false, end:'', rows:[]}); }
+      line('hd', e.st === 'run' ? `과제 ${s.task} · ${escH(nm(e.i))} · ${ver(s)} 시작` : {intro:'참가자가 들어왔어요', scene:`상황 설명 읽는 중 · ${s ? ver(s) : ''}`, talk:'점수 고르는 중', wait:'인터뷰', done:'모두 끝났어요'}[e.st]); }
+    else if (e.k === 'row'){ const s = C.steps[e.i], q = R.runs.find(x => x.task === s.task && x.v === s.v); if (q) q.rows.push([e.t, e.s, e.y, e.d]); line((MINOR.has(e.y) ? 'minor ' : '') + (KEYS.has(e.y) ? 'key' : ''), `<time>${f(e.t/1000)}</time><b>${escH(KO[e.y] || e.y)}</b><span>${escH(nice(e))}</span>`); }
+    else if (e.k === 'end'){ const s = C.steps[e.i], q = R.runs.find(x => x.task === s.task && x.v === s.v); if (q) Object.assign(q, {ms:e.ms, done:e.ok, end:e.why}); line('', `<time>${f(e.ms/1000)}</time><b>${e.ok ? '마침' : '못 마침'}</b><span>${escH(e.why)}</span>`); }
+    else if (e.k === 'score'){ const s = C.steps[e.i]; R.talks = R.talks.filter(t => t.task !== s.task); R.talks.push({task:s.task, order:s.o, scores:e.scores, pref:e.pref}); line('key', `<time></time><b>점수</b><span>원본 ${e.scores.a.join(', ')} · 개선안 ${e.scores.b.join(', ')} · 선호 ${{a:'원본', b:'개선안', same:'비슷'}[e.pref]}</span>`); } }
+  function view(){ const s = st && C.steps[st.i], p = s && PLAN.find(x => x.id === s.task);
+    g('what').textContent = !st ? '시작 전' : st.st === 'done' ? '모두 끝났어요' : `과제 ${s.task} · ${p.name}` + (s.v ? ` · ${word(s.i)} (${ver(s)})` : '');
+    g('lim').textContent = !st ? '' : {intro:'안내 읽는 중', scene:'상황 설명 읽는 중', run:`계획 ${p && p.min}분`, talk:'점수 고르는 중', wait:`인터뷰 · 계획 ${p && p.talk}분`, done:''}[st.st];
+    g('next').disabled = !st || ['talk', 'done'].includes(st.st); g('next').textContent = !st ? '다음으로 넘기기' : {intro:'첫 과제 열기', scene:'화면 열어주기', run:'마침으로 넘기기', wait:'다음으로 넘기기'}[st.st] || '다음으로 넘기기'; g('skip').hidden = !st || st.st !== 'run';
+    g('ask').innerHTML = p && ['talk', 'wait'].includes(st.st) ? `<h2 style="margin-top:22px">물어볼 것</h2><ul class="q" style="font-size:15px">${p.talkAsk.map(q => `<li>${q}</li>`).join('')}</ul>` : p && st.st !== 'done' ? `<h2 style="margin-top:22px">참가자가 할 일</h2><p class="sm" style="font-size:15px">${p.todo}</p>` : '';
+    g('steps').innerHTML = C.steps.map((x, i) => { const q = x.v && R.runs.find(y => y.task === x.task && y.v === x.v); return `<li class="${st && st.st !== 'done' && i === st.i ? 'now' : st && i < st.i ? 'ok' : ''}"><span>${x.task}. ${x.v ? `${word(x.i)} (${ver(x)})` : '점수와 인터뷰'}</span><span>${q && q.ms ? f(q.ms/1000) : ''}</span></li>`; }).join(''); }
+  function clock(){ const now = Date.now() + off, live = st && st.st !== 'done', e = live ? Math.max(0, (now - st.rt)/1000) : 0, p = st && C.steps[st.i] && PLAN.find(x => x.id === C.steps[st.i].task), lim = p ? (st.st === 'run' ? p.min : st.st === 'wait' ? p.talk : 0)*60 : 0;
+    g('tm').innerHTML = f(e) + (lim ? ` <small>/ ${f(lim)}</small>` : ''); g('tm').className = lim && e >= lim ? 'over' : '';
+    const n = g('net'), ago = seen ? now - seen : 0; n.className = 'st ' + (netErr || ago > 9000 && st && st.st !== 'done' ? 'no' : seen ? 'ok' : ''); n.textContent = netErr ? '연결이 끊겼어요. 다시 잇는 중이에요' : !seen ? '참가자를 기다리는 중' : st && st.st === 'done' ? '끝까지 받았어요' : ago > 9000 ? `참가자 신호가 ${Math.round(ago/1000)}초째 없어요` : '실시간 연결됨'; }
+  function notes(){ g('notes').innerHTML = [...H.notes].reverse().map(n => `<div><small><span>${n.task ? `과제 ${n.task} · ${n.where}` : '전체'} · ${n.clock}</span><button data-del="${n.id}">지우기</button></small>${escH(n.text)}</div>`).join('') || '<p class="sm">남긴 메모가 여기 모여요. 과제와 시각이 함께 적혀요.</p>'; }
+  const store = () => { try { localStorage.setItem(HK, JSON.stringify(H)); return true; } catch { return false; } };
+  function save(){ const rec = {...R, notes:H.notes}; if (!rec.runs.length && !rec.notes.length) return; if (st && st.st === 'done') rec.ended = Date.now();
+    let ok = store(); try { localStorage.setItem(STORE, JSON.stringify(loadS().filter(x => x.id !== r).concat(rec))); } catch { ok = false; } if (!ok) g('cst').textContent = '이 브라우저의 저장 공간이 부족해요. 파일로 저장한 뒤 결과 화면에서 지난 기록을 지워주세요.'; dirty = false; }
+  function add(){ const m = g('memo'), t = m.value.trim(); if (!t) return; const s = st && C.steps[st.i]; H.notes.push({id:rnd(8), at:Date.now(), task:s ? s.task : 0, v:s && s.v || '', where:!s ? '' : st.st === 'run' || st.st === 'scene' ? ver(s) : '인터뷰', clock:st && st.st !== 'done' ? f((Date.now() + off - st.rt)/1000) : '', text:t}); m.value = ''; notes(); save(); m.focus(); }
+  g('add').onclick = add; g('memo').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229){ e.preventDefault(); add(); } };
+  g('notes').onclick = e => { const b = e.target.closest('[data-del]'); if (b && confirm('이 메모를 지울까요?')){ H.notes = H.notes.filter(n => n.id !== b.dataset.del); notes(); save(); } };
+  g('file').onclick = () => { save(); saveFile(`phew-ut2-${C.pid}.json`, JSON.stringify([{...R, notes:H.notes}]), 'application/json'); };
+  const ctl = () => api({op:'ctl', r, key, cmd, want:wants ? wants.split(',').map(Number) : []});
+  const send = act => async () => { if (!st) return; cmd = {id:rnd(8), i:st.i, st:st.st, act}; g('cst').textContent = '참가자 화면에 보냈어요'; try { await ctl(); } catch { g('cst').textContent = '보내지 못했어요. 다시 눌러주세요.'; } };
+  g('next').onclick = send('ok'); g('skip').onclick = send('no');
+  const isHere = () => location.hash === '#' + r + '.' + key;
+  function take(list){ const was = st && st.i + st.st; let any = false; list.sort((a, b) => a.b - b.b); for (const p of list) if (p.b === have + 1){ have++; any = true; p.ev.forEach(e => eat(e, p.rt)); } if (any){ if ((st && st.i + st.st) !== was) g('cst').textContent = ''; view(); } }
+  async function pull(){ if (!isHere()) return;
+    try { const j = await api({op:'pull', r, key, sid:H.sid, from:have}); off = j.now - Date.now(); netErr = false;
+      if (j.head){ if (j.head.sid !== H.sid){ if (H.sid && R.runs.length) save(); H.sid = j.head.sid; H.packs = {}; have = 0; reset(); L.innerHTML = ''; } seen = j.head.seen; }
+      j.packs.forEach(p => { H.packs[p.b] = p; }); const q = []; for (let n = have + 1; H.packs[n]; n++) q.push(H.packs[n]); take(q);
+      const w = j.miss.filter(n => !H.packs[n]).join(','); if (w !== wants){ wants = w; await ctl(); }
+    } catch (e) { if (e.code === 404) await api({op:'open', r, key, conf:C}).catch(() => {}); else netErr = true; }
+    setTimeout(pull, st && st.st === 'done' && !wants ? 10000 : 1200); }
+  reset(); const q = []; for (let n = 1; H.packs[n]; n++) q.push(H.packs[n]); if (q.length){ L.innerHTML = ''; take(q); seen = 1; }
+  view(); notes(); const iv = setInterval(() => { if (!isHere()) return clearInterval(iv); clock(); }, 300), sv = setInterval(() => { if (!isHere()) return clearInterval(sv); if (dirty) save(); }, 3000); addEventListener('pagehide', () => { if (dirty && isHere()) save(); });
+  pull();
+}
+function route(){ const m = location.hash.match(/^#([a-z0-9]{12})\.([a-z0-9]{24})$/); m ? live(m[1], m[2]) : setup(); }
+addEventListener('hashchange', route); route();
+})();
+</script>
+</body>
+</html>

@@ -985,6 +985,18 @@ body[data-appmode="work"] .tw{left:var(--twx,0px);top:0;width:var(--tww,100vw);h
 .slump{z-index:30;background:radial-gradient(ellipse at center,rgba(0,0,0,.46) 0%,rgba(0,0,0,.34) 38%,rgba(0,0,0,.5) 100%)}
 .chat2 .qchips.lq.rno{justify-content:flex-end}.chat2 .qchips.lq.rno .qchip{background:#FFE9D6;border-color:transparent;color:#222831;font-weight:500;font-size:13px;height:32px;padding:0 14px;border-radius:14px}
 .utstart .uttray{margin-top:6px;font-size:12px;color:#E5484D;text-decoration:underline;cursor:pointer;background:none}
+/* ═══ 2차 UT(A/B)에서만 ═══ */
+body.ab{-webkit-tap-highlight-color:transparent}
+body.ab.ut .display,body.ab.ut .laptop,body.ab .os{width:var(--W)!important;height:calc(var(--H) + 34px)!important}
+body.ab .area{width:var(--W);height:var(--H)}body.ab .mb{width:var(--W)}
+body.ab .work{width:var(--W);height:var(--H);background-size:100% 100%}
+body.ab .tw{width:var(--W)!important;height:calc(var(--H) - 34px)!important}
+body.ab .twtm{display:none}
+body.ab .rdrag,body.ab .rest2 .rc,body.ab .rest2 .snd,body.ab .rest2 .bar,body.ab .rest2 .opt,body.ab .rest2 .back{margin-left:var(--dx);margin-top:var(--dy)}
+body.ab .rest2 .lbl,body.ab .rest2 .tm{margin-top:var(--dy)}
+body.ab .bchar{margin-top:var(--dy)}body.ab .bchar:not(.floaty),body.ab .lbeam,body.ab .spark,body.ab .spill{margin-left:var(--dx)}body.ab .spark{margin-top:var(--dy)}
+body.ab .pill{margin-top:calc(var(--dy)*2)}
+body.ab .fadein,body.ab .chat2,body.ab .chat2 .mrow,body.ab .pcard,body.ab .lcard,body.ab .rdrag,body.ab .morecard,body.ab .menu,body.ab .tmenu,body.ab .card,body.ab .toast{animation:none!important}
 </style>
 <header class="appbar"><nav class="tabs" id="tabs" aria-label="기능 흐름"></nav><div class="subs" id="subs"></div><button class="restart" data-act="restart"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><span>처음부터</span></button></header>
 <main class="viewport" id="viewport"><div class="lap-wrap" id="lapWrap"><div class="laptop" id="laptop"><img src="assets/laptop_lid.png" alt="" aria-hidden="true">
@@ -1052,7 +1064,7 @@ let moveMin = 0;
 /* ───────── screen system ───────── */
 let current = null, currentSize = [1440,900];
 function dissolveFrom(){
-  if (document.body.classList.contains('utapp')) return;   // 앱 모드: 화면마다 창 크기가 달라 겹쳐 넘기지 않음
+  if (AB.on || document.body.classList.contains('utapp')) return;   // 2차 UT는 번쩍임 없이 바로 바꾼다 · 앱 모드: 화면마다 창 크기가 달라 겹쳐 넘기지 않음
   const area = $slot.parentElement; const g = area.cloneNode(true);
   g.classList.add('ghost'); g.removeAttribute('id');
   const gs = g.querySelector('#screen'); if (gs) gs.classList.add('scrg');   // id를 지워도 화면 모양(둥근 모서리 · 자르기)은 유지
@@ -1088,7 +1100,25 @@ function show(name, opts={}){
 /* 노트북 디스플레이 1435×932 = 1440×935(0.997배). 위 34는 늘 보이는 메뉴 막대, 아래 1440×901에 화면이 들어감 */
 const LW = 1485, LH = 958.25, DW = 1435.06, AW = 1440, AH = 901;
 const $os = document.getElementById('os');
+/* 2차 UT: 화면을 가로세로 빈틈 없이 채운다. 가운데 놓이던 것은 --dx, --dy 만큼 옮긴다 */
+function abFit(){
+  const vw = window.innerWidth, vh = window.innerHeight, k = Math.min(vw/1440, vh/935), W = vw/k, H = vh/k - 34, b = document.body, scr = SCREENS[current];
+  b.classList.add('ab'); b.style.setProperty('--W', W + 'px'); b.style.setProperty('--H', H + 'px'); b.style.setProperty('--dx', (W-1440)/2 + 'px'); b.style.setProperty('--dy', (H-900)/2 + 'px');
+  $laptop.style.transform = `scale(${k})`; $lapWrap.style.width = vw + 'px'; $lapWrap.style.height = vh + 'px'; $os.style.transform = 'none';
+  const full = !scr || scr.size[0] >= 1400; if (full) currentSize = [W, H]; const [w, h] = currentSize, s = full ? 1 : Math.min((W-120)/w, (H-70)/h, 1);
+  $screen.style.width = w + 'px'; $screen.style.height = h + 'px'; $screen.classList.toggle('win', !full); $desk.hidden = full;
+  $slot.style.transform = `translate(${(W-w*s)/2}px, ${(H-h*s)/2}px) scale(${s})`; placeWatch(Math.min(k, 1));
+}
+/* 2차 UT: 고를 때마다 화면을 새로 그리면 번쩍이므로, 바뀐 부분만 고친다 */
+function abMorph(a, b){
+  if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName){ a.replaceWith(b); return; }
+  if (a.nodeType !== 1){ if (a.data !== b.data) a.data = b.data; return; }
+  for (const t of [...a.attributes]) if (!b.hasAttribute(t.name)) a.removeAttribute(t.name);
+  for (const t of b.attributes) if (a.getAttribute(t.name) !== t.value) a.setAttribute(t.name, t.value);
+  const x = [...a.childNodes], y = [...b.childNodes]; y.forEach((n, i) => x[i] ? abMorph(x[i], n) : a.appendChild(n)); x.slice(y.length).forEach(n => n.remove());
+}
 function fit(){
+  if (AB.on){ abFit(); return; }
   if (document.body.classList.contains('utapp')){ appFit(); return; }                                // 앱 모드: 창 모양에 맞춰 따로 놓음
   const fs = document.body.classList.contains('ut') && !document.body.classList.contains('utpanel');   // UT: 노트북 그림 없이 창을 꽉 채움
   const vw = window.innerWidth, vh = window.innerHeight - (fs ? 0 : 56);
@@ -1122,7 +1152,9 @@ function watchAlert({title, sub, btns}){
     <div class="wbtns">${btns.map(([l,act,p])=>`<button class="wbtn ${p?'p':''}" data-act="${act}">${l}</button>`).join('')}</div>`;
 }
 window.addEventListener('resize', fit);
-function html(str){ $screen.innerHTML = str; }
+function html(str){
+  if (AB.on && current === 'customize' && $screen.querySelector('.ochips')){ const t = document.createElement('div'); t.innerHTML = str; abMorph($screen.firstElementChild, t.firstElementChild); return; }
+  $screen.innerHTML = str; }
 const q = sel => $screen.querySelector(sel);
 let hintT;
 function hint(msg, ms=2600){ $hint.textContent = msg; $hint.classList.add('on'); clearTimeout(hintT); hintT = setTimeout(()=> $hint.classList.remove('on'), ms); }
@@ -2707,7 +2739,7 @@ document.addEventListener('pointerdown', e => {
   const hit = e.target.closest('[data-act],button,a,input,textarea,select,label,[role="button"],[role="switch"]');
   const act = hit ? (hit.dataset.act || hit.id || hit.tagName.toLowerCase()) + (hit.dataset.to ? '→' + hit.dataset.to : '') : '';
   const lab = hit ? (hit.getAttribute('aria-label') || hit.getAttribute('placeholder') || hit.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 24) : '';
-  utLog('tap', `${x},${y}|${utState()}|${act.replace(/\|/g, '/')}|${lab.replace(/\|/g, '/')}`);
+  utLog('tap', `${x},${y}|${utState()}|${act.replace(/\|/g, '/')}|${lab.replace(/\|/g, '/')}${AB.on ? '|' + Math.round(w) + 'x' + Math.round(h) : ''}`);
 }, true);
 /* 배경 찍기: html2canvas(cdnjs)는 P000 배경 수집 때만 불러온다 */
 let utH2Cp = null;
@@ -3099,7 +3131,7 @@ document.addEventListener('click', e=>{
     case 'splash': show('splash'+el.dataset.n); break;
     case 'obTab': S.ob.tab = el.dataset.k; renderCustomize(); break;
     case 'obPick': S.ob[el.dataset.k] = +el.dataset.v; renderCustomize(); break;
-    case 'obClearName': S.name=''; renderName(); break;
+    case 'obClearName': S.name=''; if (AB.on){ const n = q('#nameInput'); n.value = ''; n.focus(); } else renderName(); break;
     case 'toggle': { const i=+el.dataset.i; S.t[i]=!S.t[i]; el.outerHTML = setCard(i); break; }
     case 'sound': { S.sound = !S.sound; if (S.sound){ if (!startNoise()) S.sound = false; } else stopNoise(); el.innerHTML = S.sound?SND_ON:SND_OFF; el.setAttribute('aria-pressed', S.sound); break; }
     case 'hideTime': { S.hideTime = !S.hideTime; const r = q('#rs'), t = q('#htg'); r.classList.toggle('hidetime', S.hideTime); t.classList.toggle('on', S.hideTime); t.setAttribute('aria-checked', S.hideTime); break; }
@@ -3179,7 +3211,7 @@ function abGate(name){
   utLog('segment_done', AB.seg === 1 ? '이름까지 지음' : '할 일 시작하기'); parent.postMessage({ab:1, v:'a', seg:AB.seg, done:true}, location.origin); return true;
 }
 function abBoot(){
-  ROLE = 'p'; document.title = 'phew'; clearTimers(); fresh(); UT.auto = false; UT.pid = 'AB'; UT.t0 = Date.now();
+  ROLE = 'p'; document.title = 'phew'; document.body.classList.add('ab'); clearTimers(); fresh(); UT.auto = false; UT.pid = 'AB'; UT.t0 = Date.now();
   if (AB.seg !== 1) try { const o = JSON.parse(localStorage.getItem('ab-state-a') || '{}'); if (o.name) S.name = o.name; if (o.ob) S.ob = Object.assign(S.ob, o.ob); } catch(e){}
   for (const ev of ['paste','drop']) document.addEventListener(ev, e => { e.preventDefault(); utLog('paste_blocked', ev); }, true);
   if (AB.shot) return abShot(AB.shot);

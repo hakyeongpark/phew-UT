@@ -1,0 +1,6 @@
+{
+  "name": "phew-ut2",
+  "private": true,
+  "scripts": { "dev": "node tools/dev.mjs" },
+  "dependencies": { "@vercel/functions": "^3.0.0" }
+}

@@ -2,73 +2,82 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<title>phew 2차 UT</title>
+<title>phew</title>
 <link rel="stylesheet" href="runner.css">
 </head>
 <body>
 <div id="app"></div>
 <script src="plan.js"></script>
 <script>
+/* 참가자 화면. 시간, 질문 목록, 메모는 여기 보이지 않는다(진행자 화면 host.html) */
 (() => {
-const $ = document.getElementById('app'), CUR = 'phew-ab-current';
-let R = null, box = null, clockT = 0;                    // R: 진행 중인 세션
-const keep = () => { try { localStorage.setItem(CUR, JSON.stringify(R)); } catch { alert('이 브라우저의 저장 공간이 부족해요. 결과 화면에서 파일로 저장한 뒤 지난 기록을 지워주세요.'); } };
-const page = h => { clearInterval(clockT); box = null; $.innerHTML = `<main class="wrap"><section class="panel">${h}</section></main>`; scrollTo(0, 0); };
+const $ = document.getElementById('app'), code = (new URLSearchParams(location.search).get('r') || '').toLowerCase(), KEY = 'phew-ab-p-' + code;
+let P = null, box = null;
 const on = (id, f) => document.getElementById(id).onclick = f;
-const word = i => ['첫 번째 화면', '두 번째 화면'][i];
-const T = () => PLAN.find(p => p.id === R.steps[R.at].task);
+const page = h => { box = null; $.innerHTML = `<main class="wrap"><section class="panel">${h}</section></main>`; scrollTo(0, 0); };
+const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch {} };
 
-function setup(){
-  const n = loadS().length; let old = null; try { old = JSON.parse(localStorage.getItem(CUR)); } catch {}
-  page(`<p class="k">진행자 준비</p><h1>2차 UT를 시작할게요</h1><p class="lead">과제마다 원본(A)과 개선안(B)을 차례로 써보고 이야기를 나눠요. 참가자에게는 ‘첫 번째 화면’, ‘두 번째 화면’으로만 보여요.</p>
-  ${old ? `<div class="todo" style="font-size:16px">끝나지 않은 세션이 있어요: ${escH(old.pid)}<div class="row" style="margin-top:12px"><button class="b s pri" id="cont">이어서 하기</button><button class="b s" id="stash">결과로 저장하고 닫기</button></div></div>` : ''}
-  <h2><label for="pid">참가자 번호</label></h2><input type="text" id="pid" maxlength="20" value="P${String(n + 1).padStart(2, '0')}"><p class="sm">실명 대신 번호나 별명을 써주세요.</p>
-  <h2>과제와 보여줄 순서</h2>${PLAN.map((p, i) => `<label class="ck"><input type="checkbox" data-t="${p.id}" checked><span>${p.id}. ${p.name} <small>${p.min*2 + p.talk}분</small></span><select data-o="${p.id}" aria-label="${p.name} 순서">${['ab','ba'].map(o => `<option value="${o}" ${((n + i) % 2 ? 'ba' : 'ab') === o ? 'selected' : ''}>${o === 'ab' ? '원본 먼저' : '개선안 먼저'}</option>`).join('')}</select></label>`).join('')}
-  <p class="sm">순서는 참가자마다, 과제마다 번갈아 바뀌도록 채워뒀어요. 먼저 본 화면이 유리하거나 불리해지는 걸 막아줘요.</p>
-  <label class="ck" style="border:0;margin-top:12px"><input type="checkbox" id="sus"><span>마지막에 SUS 설문도 받기 <small>버전마다 10문항</small></span></label>
-  <div class="foot"><a class="b" href="results.html">결과 보기</a><button class="b pri" id="go">시작하기</button></div>`);
-  if (old){ on('cont', () => { R = old; next(); }); on('stash', () => { R = old; store(); setup(); }); }
-  on('go', () => { const ts = [...document.querySelectorAll('[data-t]:checked')].map(c => +c.dataset.t); if (!ts.length) return alert('과제를 하나 이상 골라주세요.');
-    if (old && !confirm('끝나지 않은 세션을 지우고 새로 시작할까요?')) return;
-    const steps = []; ts.forEach(t => { const o = document.querySelector(`[data-o="${t}"]`).value; [...o].forEach((v, i) => steps.push({type:'run', task:t, v, i})); steps.push({type:'talk', task:t, o}); });
-    if (document.getElementById('sus').checked) ['a', 'b'].forEach(v => steps.push({type:'sus', v}));
-    for (const k of ['ab-state-a', 'ab-state-b']) localStorage.removeItem(k);
-    R = {id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), pid: document.getElementById('pid').value.trim() || 'P00', at:0, started: Date.now(), steps, runs:[], talks:[], sus:{}, intro:false}; keep(); next(); });
+/* ── 기록 보내기: packs[n-1] = n번째 묶음. 원본은 이 브라우저에 남고, 실패하면 다시 보낸다 ── */
+let buf = [], busy = false, beat = 0, lastCmd = 0, want = [], gone = false;
+const ev = (k, o) => { buf.push({k, at:Date.now(), ...o}); if (k !== 'row') setTimeout(pump, 0); };
+function seal(){ while (buf.length){ P.packs.push(buf.splice(0, 200)); } }
+async function pump(){
+  if (!P || busy || gone) return; if (buf.length){ seal(); keep(); }
+  const ns = []; for (let n = P.sent + 1; n <= P.packs.length && ns.length < 8; n++) ns.push(n);
+  const re = want.filter(n => n <= P.sent).slice(0, 8), now = Date.now(); if (!ns.length && !re.length && now - beat < 2500) return;
+  busy = true;
+  try { const top = ns.length ? ns[ns.length-1] : P.sent;
+    const j = await api({op:'push', r:code, sid:P.sid, packs:[...re, ...ns].map(b => ({b, ev:P.packs[b-1]})), head:top, beat:true});
+    P.sent = top; beat = now; if (ns.length) keep(); want = j.ctl ? j.ctl.want.filter(n => !re.includes(n)) : []; if (j.ctl && j.ctl.cmd) obey(j.ctl.cmd);
+  } catch (e) { beat = now; }
+  busy = false; const f = document.getElementById('left'); if (f) f.textContent = P.sent < P.packs.length || buf.length ? '기록을 보내고 있어요. 이 창을 닫지 말아주세요.' : '기록을 모두 보냈어요. 이제 창을 닫아도 돼요.';
 }
-function next(){ if (!R.intro) return intro(); const s = R.steps[R.at]; if (!s) return done(); ({run:scene, talk, sus})[s.type](); }
-function adv(){ R.at++; keep(); next(); }
-function intro(){ page(`<p class="k">phew</p><h1>일하는 나를 지켜보다가, 쉴 때를 챙겨주는 서비스예요</h1><p class="lead">나를 닮은 ‘작은 나’가 컴퓨터 화면 한쪽에 함께 있어요. 오래 앉아 있거나 지쳐 보이면 잠깐 쉬자고 말을 걸어요. 짧게는 20초, 길게는 10분 이상 쉬고 돌아와요.</p>
-  <p class="lead">오늘은 같은 일을 두 가지 화면으로 한 번씩 해볼 거예요. 여러분을 평가하는 게 아니라 화면을 평가하는 시간이에요. 떠오르는 생각은 소리 내어 말해주세요.</p><p class="lead" style="font-size:15px">누른 위치와 시간, 입력한 내용이 이 컴퓨터에 기록돼요. 글을 옮겨 적을 때 복사·붙여넣기는 쓸 수 없어요.</p>
-  <div class="foot"><span></span><button class="b pri" id="n">시작할게요</button></div>`); on('n', () => { R.intro = true; keep(); next(); }); }
-function scene(){ const s = R.steps[R.at], p = T(); page(`<p class="k">과제 ${p.id} · ${word(s.i)}</p><h1>${p.scene}</h1><div class="todo">${p.todo}<small>${p.end}</small></div>${p.note ? `<p class="sm" style="margin-top:14px">${p.note}</p>` : ''}${s.i ? '<p class="sm" style="margin-top:14px">아까와 같은 일을 다른 화면으로 해요.</p>' : ''}
-  <div class="foot"><span class="sm">약 ${p.min}분</span><button class="b pri" id="n">화면 열기</button></div>`); on('n', run); }
-function run(){ const s = R.steps[R.at], p = T(), t0 = Date.now(), lim = p.min*60; const rec = {task:s.task, v:s.v, i:s.i, at:t0, ms:0, done:false, end:'', rows:[]};
-  clearInterval(clockT); $.innerHTML = `<div id="run"><iframe src="${s.v}/?seg=${s.task}" title="${word(s.i)}"></iframe><div class="bar"><b>과제 ${p.id} · ${word(s.i)}</b><span class="do" title="${escH(p.todo)}">${p.todo}</span><time id="tm">0:00</time><button class="b" id="quit">그만하기</button><button class="b pri" id="ok">다 했어요</button></div></div>`;
-  const fr = $.querySelector('iframe'), tm = document.getElementById('tm'); let ended = false;
-  const fin = (ok, why) => { if (ended) return; ended = true; clearInterval(clockT); rec.ms = Date.now() - t0; rec.done = ok; rec.end = why; R.runs.push(rec); adv(); };
-  box = {fr, push: r => { rec.rows.push([r.t, r.screen, r.type, r.detail]); }, done: () => setTimeout(() => fin(true, '화면에서 마침'), 500)};
-  const f = x => Math.floor(x/60) + ':' + String(x % 60).padStart(2, '0');
-  clockT = setInterval(() => { const e = Math.round((Date.now() - t0)/1000); tm.textContent = `${f(e)} / ${f(lim)}`; tm.classList.toggle('over', e >= lim); }, 500);   // 시간이 지나도 강제로 끊지 않는다
-  on('ok', () => fin(true, '다 했어요')); on('quit', () => { if (confirm('이 화면을 그만하고 다음으로 넘어갈까요? ‘못 마침’으로 기록돼요.')) fin(false, '그만하기'); });
-  fr.onload = () => fr.contentWindow.focus(); }
-addEventListener('message', e => { if (e.origin !== location.origin || !box || e.source !== box.fr.contentWindow || !e.data || !e.data.ab) return; if (e.data.row) box.push(e.data.row); if (e.data.done) box.done(); });
+setInterval(pump, 1000);
+function obey(c){ if (!c || c.id === P.cmd || c.i !== P.at || c.st !== P.st) return; P.cmd = c.id; keep();
+  if (P.st === 'run' && box) box.fin(c.act === 'ok', c.act === 'ok' ? '진행자가 마침' : '진행자가 넘김'); else if (P.st === 'wait') adv(); else if (P.st === 'scene') run(); else if (P.st === 'intro') begin(); }
+
+/* ── 흐름 ── */
+const go = st => { P.st = st; ev('stage', {i:P.at, st}); keep(); ({intro, scene, talk, wait, done})[st](); };
+const step = () => P.steps[P.at], T = () => PLAN.find(p => p.id === step().task);
+function adv(){ P.at++; const s = step(); go(!s ? 'done' : s.type === 'run' ? 'scene' : 'talk'); }
+function full(){ const d = document.documentElement; if (!document.fullscreenElement && d.requestFullscreen) d.requestFullscreen().catch(() => {}); }
+function begin(){ const s = step(); go(s.type === 'run' ? 'scene' : 'talk'); }
+function intro(){ page(`<p class="k">phew</p><h1>일하는 나를 지켜보다가, 쉴 때를 챙겨주는 서비스예요</h1><p class="lead">나를 닮은 ‘작은 나’가 컴퓨터 화면 한쪽에 함께 있어요. 오래 앉아 있거나 지쳐 보이면 잠깐 쉬자고 말을 걸어요.</p>
+  <p class="lead">오늘은 같은 일을 두 가지 화면으로 한 번씩 해볼 거예요. 여러분을 평가하는 게 아니라 화면을 평가하는 자리예요. 떠오르는 생각은 소리 내어 말해주세요.</p><p class="lead" style="font-size:15px">화면에서 하는 행동과 입력한 내용은 진행자에게 실시간으로 전해지고 기록돼요. 글을 옮겨 적을 때 복사·붙여넣기는 쓸 수 없어요.</p>
+  <div class="foot"><span></span><button class="b pri" id="n">시작할게요</button></div>`); on('n', () => { full(); begin(); }); }
+function scene(){ const s = step(), p = T(); page(`<p class="k">과제 ${p.id} · ${word(s.i)}</p><h1>${p.scene}</h1><div class="todo">${p.todo}<small>${p.end}</small></div>${p.note ? `<p class="sm" style="margin-top:14px">${p.note}</p>` : ''}${s.i ? '<p class="sm" style="margin-top:14px">아까와 같은 일을 다른 화면으로 해요.</p>' : ''}
+  <div class="foot"><span></span><button class="b pri" id="n">화면 열기</button></div>`); on('n', () => { full(); run(); }); }
+function run(){ if (box) return; const s = step(), p = T(), i = P.at; let t0 = Date.now(), ended = false, early = [];   // early: 화면이 다 뜨기 전에 온 기록
+  P.st = 'run'; keep();
+  const d = document.createElement('div'); d.id = 'run'; d.style.visibility = 'hidden';   // 다 불러온 뒤에 한 번에 보여준다
+  d.innerHTML = `<iframe src="${s.v}/?seg=${s.task}" title="${word(s.i)}" allow="fullscreen"></iframe><details class="tip"><summary>과제 보기</summary><div><p>${p.todo}</p><button class="b s pri" id="ok">다 했어요</button></div></details>`;
+  $.append(d); const fr = d.querySelector('iframe');
+  box = {fr, fin: (ok, why) => { if (ended) return; ended = true; box = null; ev('end', {i, ms:Date.now() - t0, ok, why}); adv(); }, row: r => { const o = {i, t:r.t, s:r.screen, y:r.type, d:r.detail}; early ? early.push(o) : ev('row', o); }};
+  fr.onload = () => { if (ended) return; t0 = Date.now(); d.style.visibility = ''; const w = $.querySelector('.wrap'); if (w) w.remove(); ev('stage', {i, st:'run'}); early.forEach(o => ev('row', o)); early = null; fr.contentWindow.focus(); };
+  on('ok', () => box.fin(true, '다 했어요')); }
+addEventListener('message', e => { if (e.origin !== location.origin || !box || e.source !== box.fr.contentWindow || !e.data || !e.data.ab) return; if (e.data.row) box.row(e.data.row); if (e.data.done){ const b = box; setTimeout(() => b.fin(true, '화면에서 마침'), 400); } });
 const scale = (n, name, label) => `<div class="sc"><span>${label}</span><div>${Array.from({length:n}, (_, k) => `<label><input type="radio" name="${name}" value="${k+1}" aria-label="${label} ${k+1}점"><b>${k+1}</b></label>`).join('')}</div></div>`;
 const val = n => { const e = document.querySelector(`[name="${n}"]:checked`); return e ? (isNaN(e.value) ? e.value : +e.value) : null; };
-function talk(){ const s = R.steps[R.at], p = T(); page(`<p class="k">과제 ${p.id} · 이야기 나누기</p><h1>두 화면은 어땠나요?</h1>
+function talk(){ const s = step(), p = T(); page(`<p class="k">과제 ${p.id}</p><h1>두 화면은 어땠나요?</h1>
   ${p.ask.map((q, k) => `<fieldset><legend>${q}</legend>${scale(7, 'q'+k+'0', word(0))}${scale(7, 'q'+k+'1', word(1))}<div class="ends"><span>전혀 아니다</span><span>매우 그렇다</span></div></fieldset>`).join('')}
   <fieldset><legend>둘 중 하나를 쓴다면?</legend><div class="sc"><div>${[['0', word(0)], ['1', word(1)], ['x', '비슷하다']].map(([v, l]) => `<label><input type="radio" name="pref" value="p${v}"><b>${l}</b></label>`).join('')}</div></div></fieldset>
-  <h2>물어볼 것 <span class="sm">약 ${p.talk}분</span></h2><ul class="q">${p.talkAsk.map(q => `<li>${q}</li>`).join('')}</ul><h2><label for="memo">메모</label></h2><textarea id="memo"></textarea>
-  <div class="foot"><span></span><button class="b pri" id="n">다음</button></div>`);
+  <p class="sm" id="miss" role="alert" style="margin-top:24px;color:var(--pt)"></p><div class="foot" style="margin-top:12px"><span></span><button class="b pri" id="n">다 골랐어요</button></div>`);
   on('n', () => { const sc = {a:[], b:[]}; let miss = val('pref') === null; p.ask.forEach((_, k) => [0, 1].forEach(i => { const v = val('q'+k+i); if (v === null) miss = true; sc[s.o[i]][k] = v; }));
-    if (miss && !confirm('아직 고르지 않은 문항이 있어요. 그대로 넘어갈까요?')) return; const pr = val('pref');
-    R.talks.push({task:s.task, order:s.o, scores:sc, pref: pr === null ? null : pr === 'px' ? 'same' : s.o[+pr[1]], memo: document.getElementById('memo').value.trim()}); adv(); }); }
-function sus(){ const s = R.steps[R.at]; page(`<p class="k">마지막 설문</p><h1>${s.v === 'a' ? '주황빛 캐릭터가 나온 화면' : '사람 모습 캐릭터가 나온 화면'}을 떠올려 주세요</h1>${SUS.map((q, k) => `<fieldset><legend>${k+1}. ${q}</legend>${scale(5, 's'+k, '점수')}</fieldset>`).join('')}<div class="ends"><span>전혀 아니다</span><span>매우 그렇다</span></div><div class="foot"><span></span><button class="b pri" id="n">다음</button></div>`);
-  on('n', () => { const v = SUS.map((_, k) => val('s'+k)); if (v.includes(null)) return alert('모든 문항에 답해주세요.'); R.sus[s.v] = {v, score: v.reduce((a, x, k) => a + (k % 2 ? 5 - x : x - 1), 0)*2.5}; adv(); }); }
-function store(){ const all = loadS().filter(x => x.id !== R.id); R.ended = Date.now(); all.push(R); try { localStorage.setItem(STORE, JSON.stringify(all)); localStorage.removeItem(CUR); return true; } catch { return false; } }
-function done(){ const ok = store(), r = R; page(`<p class="k">끝</p><h1>수고하셨어요. 정말 고마워요!</h1><p class="lead">${ok ? '기록을 이 브라우저에 저장했어요. 다른 컴퓨터에서 모으거나 잃어버리지 않으려면 파일로도 저장해주세요.' : '저장 공간이 부족해서 기록을 남기지 못했어요. 지금 꼭 파일로 저장해주세요.'}</p><div class="foot"><button class="b" id="f">파일로 저장</button><div class="row"><a class="b" href="results.html">결과 보기</a><button class="b pri" id="n">다음 참가자</button></div></div>`);
-  on('f', () => saveFile(`phew-ut2-${r.pid}.json`, JSON.stringify([r]), 'application/json')); on('n', () => { R = null; setup(); }); }
-addEventListener('beforeunload', e => { if (box) e.preventDefault(); });
-setup();
+    if (miss){ document.getElementById('miss').textContent = '아직 고르지 않은 문항이 있어요.'; return; } const pr = val('pref');
+    ev('score', {i:P.at, scores:sc, pref: pr === 'px' ? 'same' : s.o[+pr[1]]}); go('wait'); }); }
+function wait(){ const last = P.at === P.steps.length - 1; page(`<h1>잠깐 이야기 나눠요</h1><p class="lead">진행자와 이야기를 마치면 ${last ? '마무리할게요' : '다음 과제로 넘어가요'}.</p><div class="foot"><span></span><button class="b" id="n">${last ? '마치기' : '다음 과제로'}</button></div>`); on('n', adv); }
+function done(){ page(`<h1>수고하셨어요. 정말 고마워요!</h1><p class="lead" id="left">기록을 보내고 있어요. 이 창을 닫지 말아주세요.</p>`); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
+addEventListener('beforeunload', e => { if (P && (box || P.sent < P.packs.length || buf.length)) e.preventDefault(); });
+
+/* ── 들어오기 ── */
+(async () => {
+  if (!code) return page(`<p class="k">phew 2차 UT</p><h1>진행자가 보낸 링크로 들어와 주세요</h1><p class="lead">참가자마다 링크가 달라요.</p><div class="foot"><span></span><a class="b" href="host.html">진행자예요</a></div>`);
+  try { P = JSON.parse(localStorage.getItem(KEY)); } catch {}
+  if (!P) try { const {conf} = await api({op:'join', r:code}); P = {sid:Math.random().toString(36).slice(2, 12).padEnd(6, '0'), steps:conf.steps, at:0, st:'intro', packs:[], sent:0, cmd:''};
+    for (const k of ['ab-state-a', 'ab-state-b']) localStorage.removeItem(k); for (const k of Object.keys(localStorage)) if (k.startsWith('phew-ab-p-')){ const o = JSON.parse(localStorage[k] || '{}'); if (o.st === 'done' && o.sent >= (o.packs || []).length) localStorage.removeItem(k); } }
+  catch (e) { return page(`<h1>${e.code === 404 || e.code === 400 ? '이 링크는 지금 열려 있지 않아요' : '연결이 잠깐 끊겼어요'}</h1><p class="lead">${e.code === 404 || e.code === 400 ? '진행자에게 새 링크를 받아주세요.' : '인터넷 연결을 확인하고 다시 시도해주세요.'}</p><div class="foot"><span></span><button class="b pri" onclick="location.reload()">다시 시도</button></div>`); }
+  go(P.st === 'run' ? 'scene' : P.st);
+})();
 })();
 </script>
 </body>

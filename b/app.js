@@ -17,6 +17,18 @@ const base = () => ({name:'', photo:false, manual:false, tab:'hair', hair:'hair_
 let S = base();
 try { if (!SHOT) S = Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch {}
 if (SEG === 1) S = base();
+/* 바뀐 부분만 고친다: 통째로 다시 그리면 고를 때마다 화면이 번쩍인다 */
+function morph(a, b){
+  if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName){ a.replaceWith(b); return; }
+  if (a.nodeType !== 1){ if (a.data !== b.data) a.data = b.data; return; }
+  for (const t of [...a.attributes]) if (!b.hasAttribute(t.name)) a.removeAttribute(t.name);
+  for (const t of b.attributes) if (a.getAttribute(t.name) !== t.value) a.setAttribute(t.name, t.value);
+  if (a.nodeName === 'INPUT' && b.hasAttribute('value') && a.value !== b.value) a.value = b.value;
+  const p = [...a.childNodes], n = [...b.childNodes]; n.forEach((c, i) => p[i] ? morph(p[i], c) : a.appendChild(c)); p.slice(n.length).forEach(c => c.remove());
+}
+const paint = (el, h) => { const t = el.cloneNode(false); t.innerHTML = h; morph(el, t); };
+['run','exhausted','pray','eyesclosed','stretch','doorout','door','strechside','sit','diary','meditate','homeme','window','day1','day2','day3','day4','day5'].forEach(n => { new Image().src = `img/${n}.png`; });
+['hair_01','hair_02','hair_03','hair_04','hair_05','hair_07','hair_08','hair_09','hair_10','eyes_02','eyes_03','glasses_01'].forEach(n => { new Image().src = `char/${n}.png`; });
 const save = () => { if (!SHOT) try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
 const per = () => S.per === 4 ? '필요할 때마다' : `1시간에 ${PER[S.per]}`;
 const nm = () => S.name || '작은 나';
@@ -178,10 +190,11 @@ const tipX = v => 29.5 + (v-1)/14*211;
 function widget(){ const w = q('#wg'); if (!w) return; const n = VIEW.stage, keep = document.activeElement && document.activeElement.id === 'ci' ? q('#ci').value : null;
   w.className = (n === 3 ? 'c3' : '') + (VIEW.closed ? ' hide' : '') ; w.style.transform = VIEW.pos && n !== 3 ? `translate(${VIEW.pos[0]}px,${VIEW.pos[1]}px)` : '';
   const P = VIEW.prop, tired = ['near','ask','dim'].includes(P);
-  w.innerHTML = P ? `<div class="w1 ${P === 'ask' ? 'prop' : ''}" style="--gl:255,58,36"><div class="bg"></div><div class="glow"></div>${tired ? exh : P === 'later' ? '' : '<img class="run" src="img/run.png" alt="작은 나">'}${P === 'ask' ? x('px') : ''}${card()}</div>`
+  const h = P ? `<div class="w1 ${P === 'ask' ? 'prop' : ''}" style="--gl:255,58,36"><div class="bg"></div><div class="glow"></div>${tired ? exh : P === 'later' ? '' : '<img class="run" src="img/run.png" alt="작은 나">'}${P === 'ask' ? x('px') : ''}${card()}</div>`
     : n === 1 ? `<div class="w1" data-w1><div class="bg"></div><div class="glow"></div><img class="run bob" src="img/run.png" alt="작은 나">${x('wx')}${hd()}</div>`
     : n === 2 ? `<div class="w2"><nav class="nav"><div>${NAV.map(v => `<button class="${VIEW.tab === v[0] ? 'on' : ''}" data-a="nav:${v[0]}"><span>${im(VIEW.tab === v[0] ? v[3] : v[2])}</span>${v[1]}</button>`).join('')}</div><button class="${VIEW.tab === 'end' ? 'on' : ''}" data-a="nav:end"><span>${im('a971d94ade17bab1')}</span>일과 끝</button></nav>${PANEL[VIEW.tab]()}${hd()}</div>`
     : stage3();
+  paint(w, h);
   const lg = w.querySelector('.log'); if (lg) lg.scrollTop = 9e9; if (keep !== null && q('#ci')){ q('#ci').value = keep; q('#ci').focus(); } mark(); }
 const setProp = p => { VIEW.prop = p; VIEW.closed = false; widget(); };
 function setStage(n, tab, how){ const from = VIEW.stage; VIEW.stage = n; if (tab) VIEW.tab = tab; VIEW.prop = ''; VIEW.ddm = ''; VIEW.closed = false; if (from !== n) log('widget_stage', `${from}→${n} · ${how}`); widget(); }
@@ -192,7 +205,7 @@ const SH = {breath:[30,'화면을 따라서 심호흡해봐!'], eye:[20,'같이 
 let shT = 0;
 function short(k, why){ if (cur !== 'work' || busy()) return false; const [sec, say] = SH[k]; let left = sec;
   propose(KO[k], why); VIEW.ov = k; const started = Date.now();
-  const rays = k === 'stretch' ? [[180,90,170],[420,40,120],[690,14,220],[900,70,150],[1180,30,190]].map(([l, w, h], i) => `<i class="ray" style="left:${l}px;width:${w}px;height:${h}px;--a:rgba(255,246,232,${.5 - i*.05});animation-delay:${i*.4}s"></i>`).join('') : '';
+  const rays = k === 'stretch' ? [[180,90,170],[420,40,120],[690,14,220],[900,70,150],[1180,30,190]].map(([l, w, h], i) => `<i class="ray" style="left:${l/14.4}%;width:${w}px;height:${h}px;--a:rgba(255,246,232,${.5 - i*.05});animation-delay:${i*.4}s"></i>`).join('') : '';
   q('#ovl').innerHTML = `<div class="ov ${k}" data-ov><div class="ed"></div>${rays}<div class="sbk"><div class="cnt"><span>${'<i></i>'.repeat(5)}</span><span id="shn">${sec}초</span></div>${k === 'breath' ? `<div class="br"><img class="cr" src="${I('5a0f129c6613b208')}" alt=""><img class="me" src="img/pray.png" alt=""></div>` : `<img class="pose" src="img/${k === 'eye' ? 'eyesclosed' : 'stretch'}.png" alt="">`}<div class="say" role="status">${say}<small>더블 클릭해서 끄기</small></div></div></div>`;
   VIEW.hid = VIEW.closed; q('#wg').classList.add('hide'); const ip = q('#twIn'); if (ip) ip.blur(); mark();
   const paint = () => { q('#shn').textContent = left + '초'; document.querySelectorAll('.cnt i').forEach((d, i) => d.classList.toggle('on', i <= Math.min(4, Math.floor((sec-left)/sec*5)))); }; paint();
@@ -215,7 +228,7 @@ function sleep(){ VIEW.prop = ''; VIEW.ov = 'sleep'; q('#wg').classList.add('hid
 function endRest(why){ clearInterval(slT); log('rest_end', `긴 쉼 · ${((Date.now() - slFrom)/1000).toFixed(1)}s · ${why}`); VIEW.ov = ''; q('#ovl').innerHTML = ''; setProp('back'); }
 
 /* ── 화면 전환 ── */
-function show(n, arg){ cur = n; stage.innerHTML = n.startsWith('splash') ? splash(+n.slice(6)) : SCR[n](); if (n === 'work'){ twBind(!SHOT); widget(); clock(); }
+function show(n, arg){ const same = cur === n, h = n.startsWith('splash') ? splash(+n.slice(6)) : SCR[n](); cur = n; if (same && n !== 'work') paint(stage, h); else stage.innerHTML = h; if (n === 'work'){ twBind(!SHOT); widget(); clock(); }
   if (n === 'making' && !SHOT) setTimeout(() => { if (cur === 'making') show('customize'); }, 2600);
   if (n === 'name' && !SHOT) q('#nm').focus(); save(); mark(); }
 const redraw = () => cur === 'work' ? widget() : show(cur);
@@ -270,12 +283,13 @@ document.addEventListener('keydown', e => { if (e.key !== 'Enter' || e.isComposi
 q('#file').addEventListener('change', e => { if (!e.target.files.length) return; e.target.value = ''; log('photo', '사진 고름'); Object.assign(S, {manual:false, photo:true, tab:'hair'}, photoPick); show('making'); });   // 사진은 저장하거나 보내지 않는다
 
 /* ── 탭 좌표 · 붙여넣기 막기 ── */
-let sc = 1, ox = 0, oy = 0;
-function fit(){ sc = Math.min(innerWidth/1440, innerHeight/900); ox = (innerWidth - 1440*sc)/2; oy = (innerHeight - 900*sc)/2; stage.style.left = ox + 'px'; stage.style.top = oy + 'px'; stage.style.transform = `scale(${sc})`; }
+let sc = 1;
+let W = 1440, H = 900;   // 화면 비율에 맞춰 넓어지는 크기
+function fit(){ sc = Math.min(innerWidth/1440, innerHeight/900); W = innerWidth/sc; H = innerHeight/sc; stage.style.width = W + 'px'; stage.style.height = H + 'px'; stage.style.transform = `scale(${sc})`; }
 addEventListener('resize', fit); fit();
-const pt = e => [Math.round((e.clientX - ox)/sc), Math.round((e.clientY - oy)/sc)];
+const pt = e => [Math.round(e.clientX/sc), Math.round(e.clientY/sc)];
 document.addEventListener('pointerdown', e => { const [px, py] = pt(e), el = e.target.closest('[data-a],input,textarea,[data-drag],[data-hd]'); const label = el ? (el.getAttribute('aria-label') || el.textContent || el.title || '').replace(/[\s|]+/g, ' ').trim().slice(0, 24) : '';
-  log('tap', `${px},${py}|${stateId()}|${el ? el.dataset.a || (el.dataset.hd !== undefined ? 'resize' : el.dataset.drag !== undefined ? 'drag' : 'input') : e.target.closest('[data-w1]') ? 'widget-body' : e.target.closest('[data-ov]') ? 'rest-dismiss' : ''}|${label}`); }, true);
+  log('tap', `${px},${py}|${stateId()}|${el ? el.dataset.a || (el.dataset.hd !== undefined ? 'resize' : el.dataset.drag !== undefined ? 'drag' : 'input') : e.target.closest('[data-w1]') ? 'widget-body' : e.target.closest('[data-ov]') ? 'rest-dismiss' : ''}|${label}|${Math.round(W)}x${Math.round(H)}`); }, true);
 for (const ev of ['paste','drop']) document.addEventListener(ev, e => { e.preventDefault(); log('paste_blocked', ev); }, true);
 
 /* ── 끌기: 위젯 크기 · 위젯 위치 · 문으로 보내기 ── */
@@ -290,7 +304,7 @@ document.addEventListener('pointerdown', e => {
   const up = () => { document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up);
     if (h){ const g = dy - dx, n = VIEW.stage; if (g > 40 && n < 3){ if (n === 1) VIEW.pos = null; setStage(n + 1, '', '끌어서 키움'); } else if (g < -40 && n > 1) setStage(n - 1, '', '끌어서 줄임'); else if (g > 40 && n === 3) setStage(1, '', '끌어서 처음 크기'); else { box.style.transform = ''; log('resize_miss', Math.round(g)); } }
     else if (c){ if (dx > 300 && Math.abs(dy) < 220){ const m = q('#memo').value.trim(); if (m) log('rest_memo', m.slice(0, 80)); startRest(10, '문으로 끌어다 놓음'); } else { c.classList.remove('dr'); c.style.transform = ''; q('[data-door]').classList.remove('hot'); if (dx || dy) log('drag_miss', `${Math.round(dx)},${Math.round(dy)}`); } }
-    else if (Math.abs(dx) + Math.abs(dy) > 6){ VIEW.pos = [Math.max(-1216, Math.min(0, p0[0]+dx)), Math.max(-10, Math.min(640, p0[1]+dy))]; widget(); log('widget_move', VIEW.pos.map(Math.round).join(',')); } else log('widget_tap', '위젯을 눌렀지만 반응 없음'); };
+    else if (Math.abs(dx) + Math.abs(dy) > 6){ VIEW.pos = [Math.max(224 - W, Math.min(0, p0[0]+dx)), Math.max(-10, Math.min(H - 260, p0[1]+dy))]; widget(); log('widget_move', VIEW.pos.map(Math.round).join(',')); } else log('widget_tap', '위젯을 눌렀지만 반응 없음'); };
   document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up); });
 
 /* ── 구간별 제안 시각 ── */

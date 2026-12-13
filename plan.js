@@ -1,4 +1,5 @@
-/* 2차 UT 계획: 과제, 시간, 문항. 문구를 바꾸려면 이 파일만 고치면 된다 */
+/* 2차 UT 계획: 과제, 시간, 문항. 문구를 바꾸려면 이 파일만 고치면 된다
+   min, talk, talkAsk 는 진행자 화면에만 보인다 */
 window.PLAN = [
   {id:1, name:'캐릭터 커스터마이징하기', min:3, talk:5,
    scene:'너는 혼자 일하는 프리랜서 디자이너야. 요즘 쉬지 못해서 휴식을 챙겨주는 서비스를 처음 켰어.',
@@ -12,12 +13,12 @@ window.PLAN = [
    talkAsk:['하루를 고르면 무엇이 달라진다고 생각했나요?', '업무를 시작하기 전에 꼭 필요하거나 필요 없던 것은?']},
   {id:3, name:'짧은 휴식 경험하기', min:3, talk:5,
    scene:'쇼핑몰 상세페이지를 오늘 안에 납품해야 해. 한창 집중해서 일하는 중이야.',
-   todo:'평소처럼 업무를 계속해줘. 중간에 휴식을 권하면 하고 싶은 대로 하면 돼.', end:'시간이 되거나 진행자가 말하면 ‘다 했어요’를 눌러요.',
+   todo:'평소처럼 업무를 계속해줘. 중간에 휴식을 권하면 하고 싶은 대로 하면 돼.', end:'진행자가 말할 때까지 계속하면 돼요.',
    ask:['휴식을 권하는 방식이 납득됐다', '실제로 쉬는 데 도움이 됐다'],
    talkAsk:['휴식이 나타났을 때 어떤 느낌이었나요?', '하던 일로 돌아가는 건 어땠나요?', '실제 업무 중이라면 따라 했을까요?']},
   {id:4, name:'긴 휴식 경험하기', min:3, talk:5,
    scene:'벌써 두 시간 가까이 쉬지 않고 일했어. 눈도 뻑뻑하고 속도도 느려졌어.',
-   todo:'업무를 계속하다가, 쉬자고 하면 한 번 쉬고 돌아와줘.', end:'돌아와서 일을 다시 시작하면 ‘다 했어요’를 눌러요.', note:'체험에서는 쉬는 시간이 짧게 흘러요. 10분이 1분이에요.',
+   todo:'업무를 계속하다가, 쉬자고 하면 한 번 쉬고 돌아와줘.', end:'돌아와서 일을 다시 시작하면 ‘다 했어요’를 눌러요.', note:'체험이라 쉬는 시간은 실제보다 짧게 흘러요.',
    ask:['긴 휴식을 권하는 말이 납득됐다', '쉬러 가고 돌아오는 과정이 자연스러웠다'],
    talkAsk:['쉬러 가고 싶다는 마음이 들었나요? 무엇 때문인가요?', '작은 나의 말투와 대화는 어땠나요?', '돌아올 때 무엇이 도움이 됐나요?']},
   {id:5, name:'위젯 탐방', min:3, talk:5,
@@ -25,8 +26,9 @@ window.PLAN = [
    todo:'작은 나를 이것저것 만져보면서 오늘 내 상태와 할 일을 찾아봐. 스스로 쉬어봐도 좋아.', end:'충분히 둘러봤으면 ‘다 했어요’를 눌러요.',
    ask:['필요한 정보와 기능을 쉽게 찾았다', '일하는 동안 곁에 두고 싶다'],
    talkAsk:['위젯에서 가장 먼저 눈에 들어온 것은?', '크기를 바꾸거나 여는 방법을 알아차렸나요?', '방해가 된 순간이 있었나요?']}];
-window.SUS = ['이 서비스를 자주 쓰고 싶다','이 서비스가 쓸데없이 복잡하다','이 서비스는 쓰기 쉬웠다','이 서비스를 쓰려면 전문가의 도움이 필요할 것 같다','여러 기능이 잘 어우러져 있다','일관성이 없는 부분이 너무 많다','대부분의 사람이 금방 배울 수 있을 것 같다','쓰기가 매우 번거로웠다','자신 있게 쓸 수 있었다','쓰기 전에 배워야 할 것이 많았다'];
 window.STORE = 'phew-ab-sessions';
 window.loadS = () => { try { return JSON.parse(localStorage.getItem(STORE) || '[]'); } catch { return []; } };
 window.escH = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 window.saveFile = (name, text, type) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type})); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
+window.word = i => ['첫 번째 화면', '두 번째 화면'][i];
+window.api = async o => { const r = await fetch('/api/ut', {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify(o)}), j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || '연결 오류'), {code:r.status}); return j; };
