@@ -59,11 +59,10 @@ function scene(){ const s = step(), p = T(); page(`<p class="k">과제 ${p.id}</
 function run(){ if (box) return; const s = step(), p = T(), i = P.at; let t0 = Date.now(), ended = false, early = [];   // early: 화면이 다 뜨기 전에 온 기록
   P.st = 'run'; keep();
   const d = document.createElement('div'); d.id = 'run'; d.style.visibility = 'hidden';   // 다 불러온 뒤에 한 번에 보여준다
-  d.innerHTML = `<iframe src="${s.v}/?seg=${s.task}" title="${plan(s.v)}" allow="fullscreen"></iframe><details class="tip"><summary>과제 보기</summary><div><p>${p.todo}</p><button class="b s pri" id="ok">다 했어요</button></div></details>`;
+  d.innerHTML = `<iframe src="${s.v}/?seg=${s.task}" title="${plan(s.v)}" allow="fullscreen"></iframe><details class="tip"><summary>과제 보기</summary><div><p>${p.todo}</p></div></details>`;
   $.append(d); const fr = d.querySelector('iframe');
   box = {fr, fin: (ok, why, stop) => { if (ended) return; ended = true; box = null; ev('end', {i, ms:Date.now() - t0, ok, why}); stop ? go('done') : adv(); }, row: r => { const o = {i, t:r.t, s:r.screen, y:r.type, d:r.detail}; early ? early.push(o) : ev('row', o); }};
-  fr.onload = () => { if (ended) return; t0 = Date.now(); d.style.visibility = ''; const w = $.querySelector('.wrap'); if (w) w.remove(); ev('stage', {i, st:'run'}); early.forEach(o => ev('row', o)); early = null; fr.contentWindow.focus(); };
-  on('ok', () => box.fin(true, '다 했어요')); }
+  fr.onload = () => { if (ended) return; t0 = Date.now(); d.style.visibility = ''; const w = $.querySelector('.wrap'); if (w) w.remove(); ev('stage', {i, st:'run'}); early.forEach(o => ev('row', o)); early = null; fr.contentWindow.focus(); }; }
 addEventListener('message', e => { if (e.origin !== location.origin || !box || e.source !== box.fr.contentWindow || !e.data || !e.data.ab) return; if (e.data.row) box.row(e.data.row); if (e.data.done){ const b = box; setTimeout(() => b.fin(true, '화면에서 마침'), 400); } });
 const scale = (n, name, label) => `<div class="sc"><span>${label}</span><div>${Array.from({length:n}, (_, k) => `<label><input type="radio" name="${name}" value="${k+1}" aria-label="${label} ${k+1}점"><b>${k+1}</b></label>`).join('')}</div></div>`;
 const val = n => { const e = document.querySelector(`[name="${n}"]:checked`); return e ? (isNaN(e.value) ? e.value : +e.value) : null; };
