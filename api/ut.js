@@ -28,7 +28,7 @@ module.exports = async (req, res) => {
     if (!okS(b.sid) || !Array.isArray(b.packs) || b.packs.length > 20) return bad(400, '형식 오류');
     for (const p of b.packs) if (!okN(p.b) || !Array.isArray(p.ev)) return bad(400, '형식 오류');
     await Promise.all(b.packs.map(p => put(`${R}:${b.sid}:${p.b}`, {ev: p.ev, rt: Date.now()})));
-    if (b.beat) await put(R + ':head', {sid: b.sid, b: b.head | 0, seen: Date.now()});
+    if (b.beat) await put(R + ':head', {sid: b.sid, b: b.head | 0, seen: Date.now(), live: b.live && JSON.stringify(b.live).length < 1000 ? b.live : null});
     return res.json({ctl: await c.get(R + ':ctl') || null});
   }
   if (!host()) return bad(403, '진행자 링크가 아니에요');

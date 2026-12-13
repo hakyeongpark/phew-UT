@@ -1007,6 +1007,7 @@ body.ab .fadein,body.ab .chat2,body.ab .chat2 .mrow,body.ab .pcard,body.ab .lcar
   <div class="notch" aria-hidden="true"></div></div></div></main>
 <div class="watch off" id="watch" aria-hidden="true"><img src="assets/watch.png" alt=""><div class="wscreen" id="wscreen"></div></div>
 <div class="hint" id="hint" role="status"></div>
+<script src="../rest.js"></script>
 <script>
 (function(){
 'use strict';
@@ -3218,11 +3219,11 @@ function abBoot(){
   if (AB.seg !== 1) try { const o = JSON.parse(localStorage.getItem('ab-state-a') || '{}'); if (o.name) S.name = o.name; if (o.ob) S.ob = Object.assign(S.ob, o.ob); } catch(e){}
   for (const ev of ['paste','drop']) document.addEventListener(ev, e => { e.preventDefault(); utLog('paste_blocked', ev); }, true);
   if (AB.shot) return abShot(AB.shot);
-  const at = (s, f) => { const go = () => { if (current === 'utWork' && !utBusy()) f(); else setTimeout(go, 1500); }; setTimeout(go, s * 1000); };
+  const fit = f => w => current === 'utWork' && !utBusy() ? f(w) : false;   // 쉬는 중이거나 다른 제안이 떠 있으면 기다린다
   if (AB.seg === 1) show('splash1'); else if (AB.seg === 2) show('home');
   else { show('utWork');
-    if (AB.seg === 3){ at(25, () => utShort('stretch', '구간 시각')); at(100, () => utShort('eye', '구간 시각')); }
-    if (AB.seg === 4) at(25, () => utLong('구간 시각')); }
+    if (AB.seg === 3){ restPlan([['기지개', 25, fit(w => utShort('stretch', w))], ['눈 감기', 100, fit(w => utShort('eye', w))]]); }
+    if (AB.seg === 4) restPlan([['긴 휴식', 25, fit(w => utLong(w))]]); }
 }
 function abShot(id){   // 히트맵 배경: 그 화면을 띄운 채 멈춰 둔다
   const [s, o] = id.split(':'); if (!SCREENS[s]) return; show(s);

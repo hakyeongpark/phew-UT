@@ -20,6 +20,8 @@ label.big{display:block;font-size:20px;font-weight:600;margin:32px 0 10px}input.
 .low{display:flex;justify-content:center;gap:20px;margin-top:22px;font-size:13px;color:var(--c)}.low a,.low button{color:inherit;font-size:13px;text-decoration:underline;text-underline-offset:3px}
 dialog{border:0;border-radius:24px;padding:32px;width:440px;max-width:calc(100% - 40px);margin:auto;color:var(--t)}dialog::backdrop{background:#12171d80}dialog h2{font-size:22px;margin:0}.b.red{background:#b3261e;color:#fff}
 .sum{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:26px}.sum div{background:#f4f5f7;border-radius:16px;padding:16px 18px;font-size:14px;color:var(--c)}.sum b{display:block;font-size:24px;color:var(--t);font-variant-numeric:tabular-nums}
+#judge{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px}#judge[hidden]{display:none}#judge legend{font-size:15px;margin-bottom:8px}#judge label{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:11px;border:1px solid var(--ln);border-radius:12px;font-weight:600;cursor:pointer}#judge label:has(:checked){border-color:var(--pri);box-shadow:inset 0 0 0 1px var(--pri)}#judge input{accent-color:var(--pri);margin:0}#next{width:100%;height:48px;flex:none}#judge,#rest{flex:none}
+#rest{margin-top:22px}.ri{border:1px solid var(--ln);border-radius:14px;padding:12px 14px;margin-top:8px;font-size:15px}.ri>div:first-child{display:flex;justify-content:space-between;align-items:center;gap:8px}.ri p{margin:8px 0 0}.ri strong{font-size:22px;font-variant-numeric:tabular-nums}.ri .row{gap:6px;margin-top:10px}.ri .b{flex:1 0 40%;padding:0 8px;font-size:14px}
 </style>
 </head>
 <body>
@@ -53,11 +55,11 @@ async function live(r, key){
   const HK = 'phew-ab-h-' + r; let H = null; try { H = JSON.parse(localStorage.getItem(HK)); } catch {}
   if (!H) try { const {conf} = await joinRoom(r); H = {conf, notes:[], sid:'', packs:{}}; } catch (e) { location.hash = ''; alert('이 세션을 열 수 없어요. 새로 만들어주세요.'); return; }
   const C = H.conf, url = new URL('./?r=' + r, location.href.split('#')[0].replace(/host\.html.*$/, '')).href;
-  let have = 0, st = null, off = 0, seen = 0, netErr = false, dirty = false, R, runAt = 0, t0 = 0, shown = false, wants = '', cmd = H.ended ? {id:H.ended, act:'end'} : null;
+  let restH = '', live = null, liveAt = 0, mine = null, have = 0, st = null, off = 0, seen = 0, netErr = false, dirty = false, R, runAt = 0, t0 = 0, shown = false, wants = '', cmd = H.ended ? {id:H.ended, act:'end'} : null;
   const reset = () => { R = {id:r, pid:C.pid, started:C.made, steps:C.steps, runs:[], talks:[], notes:H.notes, stopped:!!H.ended}; st = null; runAt = t0 = 0; };
   const nm = i => { const s = C.steps[i]; return s ? PLAN.find(p => p.id === s.task).name : ''; }, ver = s => s.v === 'a' ? 'A안' : 'B안';
   $.innerHTML = `<div id="live"><header class="top"><h1>${escH(C.pid)}</h1><span class="st" id="net">참가자를 기다리는 중</span><span class="st" id="sb" role="status"></span><span class="g"></span><button class="b s" id="cp">참가자 링크 복사</button><button class="b s" id="cph">진행자 링크 복사</button><a class="b s" href="results.html" target="_blank" rel="opener">결과 보기</a><button class="b s" id="end" style="background:#fdecea;color:#b3261e">UT 종료하기</button></header>
-  <section class="col"><h2 id="what">시작 전</h2><div id="tm">0:00</div><p class="sm" id="lim"></p><div class="row" style="margin-top:14px"><button class="b s pri" id="next" disabled>다음으로 넘기기</button><button class="b s" id="skip" hidden>못 마침으로 넘기기</button></div><p class="sm" id="cst" role="status"></p><div id="ask"></div><h2>진행 순서</h2><ul class="steps" id="steps"></ul></section>
+  <section class="col"><h2 id="what">시작 전</h2><div id="tm">0:00</div><p class="sm" id="lim"></p><fieldset id="judge" hidden><legend>이 화면의 과제 결과</legend><label><input type="radio" name="jd" value="ok">성공</label><label><input type="radio" name="jd" value="no">실패</label></fieldset><button class="b s pri" id="next" style="margin-top:14px" disabled>다음 태스크</button><p class="sm" id="cst" role="status"></p><div id="rest" hidden><h2>휴식 제안</h2><div id="rl"></div></div><div id="ask"></div><h2>진행 순서</h2><ul class="steps" id="steps"></ul></section>
   <section class="col"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">행동 기록</h2><label class="sm" style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="all"> 탭 좌표까지 모두 보기</label></div><div id="log" tabindex="0" aria-label="행동 기록"></div></section>
   <section class="col"><h2><label for="memo">메모</label></h2><textarea id="memo" placeholder="Enter로 저장, Shift+Enter로 줄바꿈"></textarea><div class="row" style="margin-top:8px"><button class="b s pri" id="add">메모 저장</button><button class="b s" id="file">파일로 저장</button></div><div id="notes"></div></section></div>
   <main class="wrap" id="fin" hidden><section class="panel"><p class="k">UT 종료</p><h1 tabindex="-1" id="finH" style="outline:0">${escH(C.pid)} 님의 UT가 끝났어요</h1><p class="lead" id="finS" role="status"></p><div class="sum" id="sum"></div>
@@ -70,17 +72,19 @@ async function live(r, key){
   const nice = e => { let d = e.d || ''; if (e.y === 'tap'){ const [xy, s, a, l] = d.split('|'); return `${l || a || '빈 곳'} (${xy}) ${s}`; } if (e.y === 'click'){ const k = d.split(' · '); return k.length > 1 ? k.slice(1).join(' · ') : d; } return d; };
   const over = () => !!H.ended || !!st && st.st === 'done';
   function eat(e, rt){ dirty = true; t0 = t0 || rt;
-    if (e.k === 'stage'){ st = {i:e.i, st:e.st, rt}; const s = C.steps[e.i];
+    if (e.k === 'stage'){ st = {i:e.i, st:e.st, rt}; document.querySelectorAll('[name=jd]').forEach(x => x.checked = false); const s = C.steps[e.i];
       if (e.st === 'run'){ runAt = rt; R.runs = R.runs.filter(x => !(x.task === s.task && x.v === s.v)); R.runs.push({task:s.task, v:s.v, i:s.i, at:e.at, ms:0, done:false, end:'', rows:[]}); }
       line('hd', e.st === 'run' ? `과제 ${s.task} · ${escH(nm(e.i))} · ${ver(s)} 시작` : {intro:'참가자가 들어왔어요', scene:`상황 설명 읽는 중 · ${s ? ver(s) : ''}`, talk:'점수 고르는 중', wait:'인터뷰', done:H.ended ? 'UT를 종료했어요' : '모두 끝났어요'}[e.st]); }
     else if (e.k === 'row'){ const s = C.steps[e.i], q = R.runs.find(x => x.task === s.task && x.v === s.v); if (q) q.rows.push([e.t, e.s, e.y, e.d]); line((MINOR.has(e.y) ? 'minor ' : '') + (KEYS.has(e.y) ? 'key' : ''), `<time>${f(e.t/1000)}</time><b>${escH(KO[e.y] || e.y)}</b><span>${escH(nice(e))}</span>`); }
-    else if (e.k === 'end'){ const s = C.steps[e.i], q = R.runs.find(x => x.task === s.task && x.v === s.v); if (q) Object.assign(q, {ms:e.ms, done:e.ok, end:e.why}); line('', `<time>${f(e.ms/1000)}</time><b>${e.ok ? '마침' : '못 마침'}</b><span>${escH(e.why)}</span>`); }
+    else if (e.k === 'end'){ const s = C.steps[e.i], q = R.runs.find(x => x.task === s.task && x.v === s.v); if (q) Object.assign(q, {ms:e.ms, done:e.ok, end:e.why}); line('', `<time>${f(e.ms/1000)}</time><b>${PLAN.find(p => p.id === s.task).judge ? (e.ok ? '성공' : '실패') : e.ok ? '마침' : '못 마침'}</b><span>${escH(e.why)}</span>`); }
     else if (e.k === 'score'){ const s = C.steps[e.i]; R.talks = R.talks.filter(t => t.task !== s.task); R.talks.push({task:s.task, order:s.o, scores:e.scores, pref:e.pref}); line('key', `<time></time><b>점수</b><span>A안 ${e.scores.a.join(', ')} · B안 ${e.scores.b.join(', ')} · 선호 ${{a:'A안', b:'B안', same:'비슷'}[e.pref]}</span>`); } }
+  const NEED = '성공인지 실패인지 고르면 넘어갈 수 있어요.', picked = () => { const x = document.querySelector('[name=jd]:checked'); return x ? x.value : ''; };
   function view(){ const s = st && C.steps[st.i], p = s && PLAN.find(x => x.id === s.task);
     g('end').textContent = over() ? '마무리 화면 보기' : 'UT 종료하기'; if (H.ended) g('cst').textContent = st && st.st === 'done' ? '기록을 모두 받았어요.' : '';
     g('what').textContent = H.ended ? 'UT를 종료했어요' : !st ? '시작 전' : st.st === 'done' ? '모두 끝났어요' : `과제 ${s.task} · ${p.name}` + (s.v ? ` · ${ver(s)}` : '');
     g('lim').textContent = over() ? '총 진행 시간' : !st ? '' : {intro:'안내 읽는 중', scene:'상황 설명 읽는 중', run:`계획 ${p && p.min}분`, talk:'점수 고르는 중', wait:`인터뷰 · 계획 ${p && p.talk}분`, done:''}[st.st];
-    g('next').disabled = !!H.ended || !st || ['talk', 'done'].includes(st.st); g('next').textContent = !st ? '다음으로 넘기기' : {intro:'첫 과제 열기', scene:'화면 열어주기', run:'마침으로 넘기기', wait:'다음으로 넘기기'}[st.st] || '다음으로 넘기기'; g('skip').hidden = !!H.ended || !st || st.st !== 'run';
+    const jd = !H.ended && p && st.st === 'run' && p.judge; g('judge').hidden = !jd; const need = jd && !picked();
+    g('next').disabled = !!H.ended || !st || ['talk', 'done'].includes(st.st) || need; g('next').textContent = st && {intro:'첫 과제 열기', scene:'화면 열어주기'}[st.st] || '다음 태스크'; if (!over() && (need || g('cst').textContent === NEED)) g('cst').textContent = need ? NEED : '';
     g('ask').innerHTML = over() ? '' : p && ['talk', 'wait'].includes(st.st) ? `<h2 style="margin-top:22px">물어볼 것</h2><ul class="q" style="font-size:15px">${p.talkAsk.map(q => `<li>${q}</li>`).join('')}</ul>` : p && st.st !== 'done' ? `<h2 style="margin-top:22px">참가자가 할 일</h2><p class="sm" style="font-size:15px">${p.todo}</p>` : '';
     g('steps').innerHTML = C.steps.map((x, i) => { const q = x.v && R.runs.find(y => y.task === x.task && y.v === x.v); return `<li class="${st && !over() && i === st.i ? 'now' : st && i < st.i ? 'ok' : ''}"><span>${x.task}. ${x.v ? `${ver(x)}` : '점수와 인터뷰'}</span><span>${q && q.ms ? f(q.ms/1000) : ''}</span></li>`; }).join(''); }
   const total = () => t0 ? Math.max(0, (H.ended ? H.endAt || t0 : st.rt) - t0)/1000 : 0;
@@ -91,7 +95,7 @@ async function live(r, key){
     if (g('finS').textContent !== t) g('finS').textContent = t; g('toRes').disabled = !!wait; g('finFile').disabled = !!wait || !rec;
     const h = `<div><b>${f(total())}</b>진행 시간</div><div><b>${R.runs.filter(x => x.done).length}/${C.steps.filter(x => x.v).length}</b>마친 화면</div><div><b>${H.notes.length}</b>메모</div>`; if (g('sum').innerHTML !== h) g('sum').innerHTML = h; }
   function clock(){ if (st && st.st === 'done' && !shown && !g('memo').value.trim() && document.activeElement !== g('memo')) finish(true); finish();
-    const now = Date.now() + off, live = st && st.st !== 'done', e = live ? Math.max(0, (now - st.rt)/1000) : 0, p = st && C.steps[st.i] && PLAN.find(x => x.id === C.steps[st.i].task), lim = p ? (st.st === 'run' ? p.min : st.st === 'wait' ? p.talk : 0)*60 : 0;
+    const now = Date.now() + off, going = st && st.st !== 'done', e = going ? Math.max(0, (now - st.rt)/1000) : 0, p = st && C.steps[st.i] && PLAN.find(x => x.id === C.steps[st.i].task), lim = p ? (st.st === 'run' ? p.min : st.st === 'wait' ? p.talk : 0)*60 : 0;
     if (over()){ g('tm').textContent = f(total()); g('tm').className = ''; } else { g('tm').innerHTML = f(e) + (lim ? ` <small>/ ${f(lim)}</small>` : ''); g('tm').className = lim && e >= lim ? 'over' : ''; }
     const n = g('net'), ago = seen ? now - seen : 0; n.className = 'st ' + (netErr || ago > 9000 && st && st.st !== 'done' ? 'no' : seen ? 'ok' : ''); if (H.ended && !(st && st.st === 'done')) n.className = 'st'; n.textContent = H.ended && !(st && st.st === 'done') ? '종료했어요' : netErr ? '연결이 끊겼어요. 다시 잇는 중이에요' : !seen ? '참가자를 기다리는 중' : st && st.st === 'done' ? '끝까지 받았어요' : ago > 9000 ? `참가자 신호가 ${Math.round(ago/1000)}초째 없어요` : '실시간 연결됨'; }
   function notes(){ g('notes').innerHTML = [...H.notes].reverse().map(n => `<div><small><span>${n.task ? `과제 ${n.task} · ${n.where}` : '전체'} · ${n.clock}</span><button data-del="${n.id}">지우기</button></small>${escH(n.text)}</div>`).join('') || '<p class="sm">남긴 메모가 여기 모여요. 과제와 시각이 함께 적혀요.</p>'; }
@@ -109,7 +113,18 @@ async function live(r, key){
   g('file').onclick = () => { save(); saveFile(`phew-ut2-${C.pid}.json`, JSON.stringify([{...R, notes:H.notes}]), 'application/json'); };
   const ctl = () => api({op:'ctl', r, key, cmd, want:wants ? wants.split(',').map(Number) : []});
   const send = act => async () => { if (!st) return; cmd = {id:rnd(8), i:st.i, st:st.st, act}; g('cst').textContent = '참가자 화면에 보냈어요'; try { await ctl(); } catch { g('cst').textContent = '보내지 못했어요. 다시 눌러주세요.'; } };
-  g('next').onclick = send('ok'); g('skip').onclick = send('no');
+  g('next').onclick = () => { const p = st && PLAN.find(x => x.id === (C.steps[st.i] || {}).task), run = st && st.st === 'run'; if (run && p.judge && !picked()) return; send(!run || p.id === 5 ? 'ok' : p.judge ? picked() : 'no')(); };   // 과제 1·2는 화면에서 저절로 끝나므로, 중간에 넘기면 못 마친 것으로 남긴다
+  g('judge').onchange = view;
+  /* 쉼 제안: 참가자 화면이 보내온 남은 시간을 이어서 세고, 바꾼 시각이나 '지금 띄우기'를 보낸다 */
+  function rests(){ const on = live && !over() && st && st.st === 'run' && live.i === st.i; g('rest').hidden = !on; if (!on){ mine = null; if (restH) g('rl').innerHTML = restH = ''; return; }
+    if (!mine || mine.k !== live.k) mine = {k:live.k, l:live.l.map(x => ({at:x.at, n:x.n}))};
+    const t = live.t + Math.max(0, Date.now() + off - liveAt)/1000;
+    const sec = []; const h = live.l.map((x, j) => { const m = mine.l[j], sent = m.n > x.n, shown = x.shown && !sent, left = Math.ceil(m.at - t), can = !shown && !sent && left > 0; sec[j] = left;
+      return `<div class="ri"><div><b>${escH(x.name)}</b><span class="st ${shown ? 'ok' : ''}">${shown ? `떴어요 · ${f(x.shown)}` : '아직 안 떴어요'}</span></div>${shown ? '' : `<p role="timer">${can ? `<strong data-s="${j}"></strong> 뒤에 떠요` : '곧 떠요. 참가자가 쉬는 중이면 끝난 뒤에 떠요'}</p>`}<div class="row">${can ? `<button class="b s" data-r="${j},-10" ${left <= 10 ? 'disabled' : ''}>10초 당기기</button><button class="b s" data-r="${j},10">10초 미루기</button>` : ''}${can || shown ? `<button class="b s ${can ? 'pri' : ''}" data-r="${j},0">${shown ? '한 번 더 띄우기' : '지금 띄우기'}</button>` : ''}</div></div>`; }).join('');
+    if (restH !== h){ restH = h; const a = document.activeElement, k = a && a.dataset && a.dataset.r; g('rl').innerHTML = h; if (k){ const b = g('rl').querySelector(`[data-r="${k}"]`); if (b) b.focus(); } }
+    g('rl').querySelectorAll('[data-s]').forEach(e => { const v = sec[e.dataset.s] + '초'; if (e.textContent !== v) e.textContent = v; }); }   // 숫자만 바꾼다: 버튼을 매초 다시 그리면 누르는 순간 놓칠 수 있다
+  g('rl').onclick = async e => { const b = e.target.closest('[data-r]'); if (!b || !mine) return; const [j, d] = b.dataset.r.split(',').map(Number), m = mine.l[j]; if (d) m.at += d; else m.n++;
+    cmd = {id:rnd(8), i:st.i, st:'run', act:'rest', k:mine.k, l:mine.l}; rests(); try { await ctl(); g('cst').textContent = picked() || !PLAN.find(x => x.id === C.steps[st.i].task).judge ? '' : NEED; } catch { resend = true; g('cst').textContent = '보내지 못했어요. 다시 보내고 있어요.'; } };
   g('end').onclick = () => over() ? finish(true) : g('dlg').showModal();
   g('no').onclick = () => g('dlg').close(); g('back').onclick = () => { g('fin').hidden = true; g('live').hidden = false; L.scrollTop = 9e9; };
   g('toRes').onclick = () => { save(); location.href = 'results.html'; }; g('finFile').onclick = () => g('file').click(); g('again').onclick = () => { save(); location.hash = ''; };
@@ -119,13 +134,13 @@ async function live(r, key){
   function take(list){ const was = st && st.i + st.st; let any = false; list.sort((a, b) => a.b - b.b); for (const p of list) if (p.b === have + 1){ have++; any = true; p.ev.forEach(e => eat(e, p.rt)); } if (any){ if ((st && st.i + st.st) !== was) g('cst').textContent = ''; view(); if (over()) save(); } }
   async function pull(){ if (!isHere()) return;
     try { const j = await api({op:'pull', r, key, sid:H.sid, from:have}); off = j.now - Date.now(); netErr = false;
-      if (j.head){ if (j.head.sid !== H.sid){ if (H.sid && R.runs.length) save(); H.sid = j.head.sid; H.packs = {}; have = 0; reset(); L.innerHTML = ''; } seen = j.head.seen; }
+      if (j.head){ if (j.head.sid !== H.sid){ if (H.sid && R.runs.length) save(); H.sid = j.head.sid; H.packs = {}; have = 0; reset(); L.innerHTML = ''; } seen = j.head.seen; live = j.head.live || null; liveAt = seen; }
       j.packs.forEach(p => { H.packs[p.b] = p; }); const q = []; for (let n = have + 1; H.packs[n]; n++) q.push(H.packs[n]); take(q);
       const w = j.miss.filter(n => !H.packs[n]).join(','); if (w !== wants || resend){ wants = w; await ctl(); resend = false; }
     } catch (e) { if (e.code === 404) await api({op:'open', r, key, conf:C, pin:PIN()}).then(() => cmd && ctl()).catch(() => {}); else netErr = true; }
     setTimeout(pull, st && st.st === 'done' && !wants ? 10000 : H.ended && Date.now() + off - H.endAt > 60000 ? 5000 : 1200); }
   reset(); const q = []; for (let n = 1; H.packs[n]; n++) q.push(H.packs[n]); if (q.length){ L.innerHTML = ''; take(q); seen = 1; }
-  view(); notes(); if (over()) finish(true); const iv = setInterval(() => { if (!isHere()) return clearInterval(iv); clock(); }, 300), sv = setInterval(() => { if (!isHere()) return clearInterval(sv); if (dirty) save(); else if (sbRec) push(sbRec); }, 3000); addEventListener('pagehide', () => { if (dirty && isHere()) save(); });
+  view(); notes(); if (over()) finish(true); const iv = setInterval(() => { if (!isHere()) return clearInterval(iv); clock(); rests(); }, 250), sv = setInterval(() => { if (!isHere()) return clearInterval(sv); if (dirty) save(); else if (sbRec) push(sbRec); }, 3000); addEventListener('pagehide', () => { if (dirty && isHere()) save(); });
   pull();
 }
 function route(){ const m = location.hash.match(/^#([a-z0-9]{12})\.([a-z0-9]{24})$/); m ? live(m[1], m[2]) : setup(); }

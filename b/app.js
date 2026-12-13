@@ -324,8 +324,8 @@ document.addEventListener('pointerdown', e => {
 /* ── 구간별 제안 시각 ── */
 function schedule(){ const at = (s, f) => { const go = () => { if (f() === false) setTimeout(go, 1500); }; setTimeout(go, s * 1000); };
   const ks = AB ? SEG : 0;
-  if (ks === 3){ at(T_PROP[0], () => short('stretch', '구간 시각')); at(T_PROP[1], () => short('eye', '구간 시각')); }
-  else if (ks === 4) at(T_PROP[0], () => long('구간 시각'));
+  if (ks === 3) restPlan([['기지개', T_PROP[0], w => short('stretch', w)], ['눈 감기', T_PROP[1], w => short('eye', w)]]);
+  else if (ks === 4) restPlan([['긴 휴식', T_PROP[0], w => long(w)]]);
   else if (ks === 0){ at(25, () => short('stretch', '자동')); at(100, () => long('자동')); } }
 
 /* ── 히트맵 배경용 정지 화면 ── */
