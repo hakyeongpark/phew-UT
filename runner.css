@@ -17,6 +17,7 @@ input[type=text],input[type=password],textarea,select{border:1px solid #cdd2d9;b
 .todo{background:#fff6ec;border-radius:18px;padding:22px 24px;margin-top:24px;font-size:20px;font-weight:600;line-height:1.5}.todo small{display:block;font-size:15px;font-weight:400;color:var(--d);margin-top:8px}
 fieldset{border:0;padding:0;margin-top:26px;min-width:0}legend{font-size:17px;font-weight:600;padding:0}.sc{display:flex;align-items:center;gap:14px;margin-top:10px}.sc>span{width:96px;font-size:15px;color:var(--d);flex:none}.sc div{display:flex;gap:6px;flex:1}.sc label{flex:1;position:relative}.sc input{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer}.sc b{display:flex;height:40px;align-items:center;justify-content:center;border-radius:10px;background:#f1f3f5;font-size:15px;font-weight:600}.sc input:checked+b{background:var(--pri);color:#291300}.sc input:focus-visible+b{outline:2px solid var(--t)}
 .ends{display:flex;justify-content:space-between;font-size:13px;color:var(--c);margin:6px 0 0 110px}
+.why{margin-top:12px}fieldset+fieldset{margin-top:34px}.pk div{gap:10px}.pk b{height:52px;font-size:17px}
 ul.q{padding-left:20px;font-size:16px;color:var(--d)}ul.q li{margin:6px 0}
 html{-webkit-tap-highlight-color:transparent}
 #run{position:fixed;inset:0;background:#f4f5f7}#run iframe{position:absolute;inset:0;border:0;width:100%;height:100%}

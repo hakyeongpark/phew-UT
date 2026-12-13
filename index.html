@@ -75,13 +75,14 @@ function zoom(d){ const w = Math.min(innerWidth - 80, (innerHeight - 150)*1.6), 
   const close = () => { z.remove(); removeEventListener('keydown', key); d.focus(); }, key = e => { if (e.key === 'Escape') close(); }; z.onclick = close; addEventListener('keydown', key); document.body.append(z); z.focus(); }
 function talk(){ const s = step(), p = T(); page(`<p class="k">과제 ${p.id}</p><h1>A안과 B안은 어땠나요?</h1>
   <div class="seen">${[0, 1].map(i => `<figure><div class="shot" role="button" tabindex="0" aria-label="${plan(s.o[i])} 크게 보기" data-n="${plan(s.o[i])}"><iframe src="${s.o[i]}/?shot=${encodeURIComponent(SHOTS[p.id][s.o[i]])}" title="${plan(s.o[i])}" tabindex="-1"></iframe></div><figcaption>${plan(s.o[i])}</figcaption></figure>`).join('')}</div><p class="sm" style="text-align:center;margin:0 0 8px">그림을 누르면 크게 볼 수 있어요.</p>
-  ${p.ask.map((q, k) => `<fieldset><legend>${q}</legend>${scale(7, 'q'+k+'0', plan(s.o[0]))}${scale(7, 'q'+k+'1', plan(s.o[1]))}<div class="ends"><span>전혀 아니다</span><span>매우 그렇다</span></div></fieldset>`).join('')}
-  <fieldset><legend>둘 중 하나를 쓴다면?</legend><div class="sc"><div>${[['0', plan(s.o[0])], ['1', plan(s.o[1])], ['x', '비슷하다']].map(([v, l]) => `<label><input type="radio" name="pref" value="p${v}"><b>${l}</b></label>`).join('')}</div></div></fieldset>
+  ${p.ask.map((q, k) => `<fieldset><legend>${k + 1}. ${q}</legend>${p.pick ? `<div class="sc pk"><div>${s.o.split('').map(v => `<label><input type="radio" name="q${k}" value="${v}"><b>${plan(v)}</b></label>`).join('')}</div></div>` : `${scale(10, 'q'+k+'0', plan(s.o[0]))}${scale(10, 'q'+k+'1', plan(s.o[1]))}<div class="ends"><span>1 전혀 아니다</span><span>10 매우 그렇다</span></div>`}<input type="text" class="why" id="w${k}" maxlength="400" autocomplete="off" aria-label="${k + 1}번 이유" placeholder="이유를 적어주세요. 말로 해도 괜찮아요"></fieldset>`).join('')}
   <p class="sm" id="miss" role="alert" style="margin-top:24px;color:var(--pt)"></p><div class="foot" style="margin-top:12px"><span></span><button class="b pri" id="n">다 골랐어요</button></div>`);
   document.querySelectorAll('.shot').forEach(d => { d.firstChild.style.transform = `scale(${d.clientWidth/1440})`; d.onclick = () => zoom(d); d.onkeydown = e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); zoom(d); } }; });
-  on('n', () => { const sc = {a:[], b:[]}; let miss = val('pref') === null; p.ask.forEach((_, k) => [0, 1].forEach(i => { const v = val('q'+k+i); if (v === null) miss = true; sc[s.o[i]][k] = v; }));
-    if (miss){ document.getElementById('miss').textContent = '아직 고르지 않은 문항이 있어요.'; return; } const pr = val('pref');
-    ev('score', {i:P.at, scores:sc, pref: pr === 'px' ? 'same' : s.o[+pr[1]]}); go('wait'); }); }
+  document.querySelectorAll('fieldset').forEach(x => x.onchange = () => { document.getElementById('miss').textContent = ''; });
+  on('n', () => { const sc = {a:[], b:[]}, picks = []; let miss = 0;
+    p.ask.forEach((_, k) => { if (p.pick){ picks[k] = val('q'+k); if (!picks[k] && !miss) miss = k + 1; } else [0, 1].forEach(i => { const v = val('q'+k+i); if (v === null && !miss) miss = k + 1; sc[s.o[i]][k] = v; }); });
+    if (miss){ document.getElementById('miss').textContent = `${miss}번 질문에 아직 고르지 않은 곳이 있어요.`; return; }
+    ev('score', {i:P.at, q:2, scores:sc, picks, why:p.ask.map((_, k) => document.getElementById('w'+k).value.trim())}); go('wait'); }); }
 function wait(){ const last = P.at === P.steps.length - 1; page(`<h1>잠깐 이야기 나눠요</h1><p class="lead">진행자와 이야기를 마치면 ${last ? '마무리할게요' : '다음 과제로 넘어가요'}.</p><div class="foot"><span></span><button class="b" id="n">${last ? '마치기' : '다음 과제로'}</button></div>`); on('n', adv); }
 function done(){ page(`<h1>수고하셨어요. 정말 고마워요!</h1><p class="lead" id="left">기록을 보내고 있어요. 이 창을 닫지 말아주세요.</p>`); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
 addEventListener('pagehide', () => { if (P) keep(); });   // 아직 못 보낸 기록도 남겨서, 다시 열면 이어서 보낸다
