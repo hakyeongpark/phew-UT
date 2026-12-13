@@ -11,7 +11,8 @@ const stage = q('#stage');
 
 /* ── 상태 ── */
 const KEY = 'ab-state-b';
-const base = () => ({name:'', photo:false, manual:false, tab:'hair', hair:'hair_08', eyes:'eyes_03', glasses:'glasses_01', first:null,
+const WEAR = {top:'top_07', jacket:'', pants:'pants_01', shoes:'shoes_01', acc:''};   // 처음 입고 있는 옷
+const base = () => ({name:'', photo:false, manual:false, tab:'hair', hair:'hair_01', eyes:'eyes_03', glasses:'glasses_01', ...WEAR, first:null,
   data:[1,1,1,0], noti:0, day:-1, per:0, longOn:true, hide:true, mute:false,
   todo:[['상세페이지 최종 파일 납품',1],['11월 작업 세금계산서 발행',1],['포트폴리오 작업 마무리',2],['피드백 메일 답장',0]]});
 let S = base();
@@ -28,7 +29,6 @@ function morph(a, b){
 }
 const paint = (el, h) => { const t = el.cloneNode(false); t.innerHTML = h; morph(el, t); };
 ['run','exhausted','pray','eyesclosed','stretch','doorout','door','strechside','sit','diary','meditate','homeme','window','day1','day2','day3','day4','day5'].forEach(n => { new Image().src = `img/${n}.png`; });
-['hair_01','hair_02','hair_03','hair_04','hair_05','hair_07','hair_08','hair_09','hair_10','eyes_02','eyes_03','glasses_01'].forEach(n => { new Image().src = `char/${n}.png`; });
 const save = () => { if (!SHOT) try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
 const per = () => S.per === 4 ? '필요할 때마다' : `1시간에 ${PER[S.per]}`;
 const nm = () => S.name || '작은 나';
@@ -54,9 +54,9 @@ const resumed = f => { U.resumeAt = Date.now(); U.resumeFrom = f; };
 const warm = `<div class="warm"><div style="left:388.85px;top:81.51px;width:411.15px;height:411.9px"><img src="${I('12fe8170c16b5e25')}" width="894.9" height="895.8" alt=""></div><div style="left:30.47px;top:-.49px;width:549.8px;height:550.56px"><img src="${I('94ee00e44ac01cc1')}" width="1018" height="1019" alt=""></div></div>`;
 const dots = n => `<div class="dots">${[1,2,3].map(i => `<i class="${i === n ? 'on' : ''}"></i>`).join('')}</div>`;
 const L = {body:'body.svg'};
-const layers = a => a.filter(Boolean).map(k => `<img src="char/${L[k] || k + '.png'}" alt="">`).join('');
+const layers = a => a.map(k => k ? `<img src="char/${L[k] || k + '.png'}" alt="">` : '<i></i>').join('');   // 빈 자리도 남겨서, 하나를 바꿀 때 다른 파츠가 다시 그려지지 않게
 const chr = (w, h, a) => `<div class="ch" style="width:${w}px;height:${h}px">${layers(a)}</div>`;
-const me = () => ['body','shoes_01','pants_01','top_01',S.eyes,S.glasses,S.hair];
+const me = () => { const bag = S.acc === 'acc_08'; return ['body', S.shoes, S.pants, S.top, S.jacket, bag && S.acc, S.eyes, S.glasses, S.hair, !bag && S.acc]; };   // 가방은 머리 아래, 모자·리본은 머리 위
 const two = (n) => `<div class="two"><button class="b L gray f1" data-a="splash:${n-1}">이전</button><button class="b L sec f1" data-a="splash:${n+1}">다음으로</button></div>`;
 const SP = {
   1: () => [`<div class="row">${[
@@ -78,19 +78,30 @@ const SP = {
 function splash(n){ const [g, d, t, b] = SP[n](); return `<section class="card sp">${warm}<div class="spb"><div class="spg">${g}</div><div style="display:flex;flex-direction:column;align-items:center;gap:40px"><div>${d}<div class="spt">${t}</div></div>${b}</div></div></section>`; }
 const stepper = (a, sub) => `<div class="step"><span class="${a === 1 ? 'on' : ''}">작은 나 만들기</span><span class="${a === 2 ? 'on' : 'off'}">휴식 제안 설정</span></div><div class="sub">${(a === 1 ? ['캐릭터 만들기','이름 짓기'] : ['휴식 데이터','알림 받을 곳']).map((s, i) => `<span class="${i === sub ? 'on' : i > sub ? 'off' : ''}">${s}</span>`).join('')}</div>`;
 
-const HAIR = [['hair_10','긴 생머리',56.46,65.85,8.1],['hair_03','긴 웨이브',60.74,54.37,9.5],['hair_02','프렌치 단발',54.92,60.19,7],['hair_09','반묶음',54.1,40.87,17],['hair_04','높은 포니테일',57.98,41.58,16.1],['hair_05','양갈래 땋은 머리',50.04,37.8,18],['hair_01','가운데 가르마',50.04,37.8,18],['hair_08','웨이브 숏컷',56.46,65.85,8.1],['hair_07','사이드 픽시',56.46,65.85,8.1],['','없음']];
-const OPT = {hair:HAIR, eyes:[['eyes_03','반쯤 뜬 눈'],['eyes_02','감은 눈']], glasses:[['glasses_01','동그란 안경'],['','없음']]};
+const HAIR = [['hair_10','긴 생머리',56.46,65.85,8.1],['hair_03','긴 웨이브',60.74,54.37,9.5],['hair_02','프렌치 단발',54.92,60.19,7],['hair_09','반묶음',54.1,40.87,17],['hair_04','높은 포니테일',57.98,41.58,16.1],['hair_05','양갈래 땋은 머리',50.04,37.8,18],['hair_01','가운데 가르마',50.04,37.8,18],['hair_08','웨이브 숏컷',56.46,65.85,8.1],['hair_07','사이드 픽시',56.46,65.85,8.1],['hair_06','탑 번'],['hair_11','양쪽 번'],['hair_12','몽글 컬'],['','없음']];
+const OPT = {hair:HAIR, eyes:[['eyes_03','반쯤 뜬 눈'],['eyes_02','감은 눈']], glasses:[['glasses_01','동그란 안경'],['','없음']],
+  top:[['top_07','차콜 맨투맨'],['top_01','크림 티셔츠'],['top_02','애시 블루 맨투맨'],['top_03','클레이 래글런'],['top_04','세이지 카라 셔츠'],['top_05','라벤더 후드'],['top_06','캐러멜 조끼']],
+  jacket:[['jacket_01','네이비 셔츠 재킷'],['jacket_02','모브 가디건'],['jacket_03','올리브 숏 코트'],['jacket_04','오트 롱 코트'],['jacket_05','세이지 바람막이'],['jacket_06','라일락 점퍼'],['','없음']],
+  pants:[['pants_01','오트 치노'],['pants_02','슬레이트 데님'],['pants_03','올리브 일자바지'],['pants_04','스톰 조거'],['pants_05','로즈 반바지'],['pants_06','아이보리 와이드']],
+  shoes:[['shoes_01','크림 스니커즈'],['shoes_02','네이비 캔버스화'],['shoes_03','로즈 스트랩'],['shoes_04','월넛 로퍼'],['shoes_05','허니 첼시 부츠'],['shoes_06','세이지 러닝화']],
+  acc:[['acc_02','라일락 머리띠'],['acc_04','로즈 리본'],['acc_05','네이비 비니'],['acc_06','세이지 버킷햇'],['acc_07','캐러멜 캡'],['acc_08','크로스백'],['','없음']]};
+const TABS = [['hair','머리'],['eyes','눈'],['glasses','안경'],['top','상의'],['jacket','겉옷'],['pants','하의'],['shoes','신발'],['acc','소품']];
+if (!SEG || SEG === 1) Object.values(OPT).flat().forEach(o => { if (o[0]) new Image().src = `char/${o[0]}.png`; });   // 고를 때 늦게 뜨지 않게 미리 받아 둔다
+/* 617×900 그림에서 실제로 그려진 자리 [왼쪽, 위, 너비, 높이]: 썸네일을 이 부분만 잘라 보여준다 */
+const BOX = {acc_02:[116,59,385,255],acc_04:[379,102,139,120],acc_05:[98,14,421,258],acc_06:[84,14,448,240],acc_07:[99,13,419,263],acc_08:[217,440,208,190],hair_06:[114,5,390,355],hair_11:[68,26,482,317],hair_12:[81,36,454,325],jacket_01:[107,407,403,269],jacket_02:[115,408,387,266],jacket_03:[114,409,389,274],jacket_04:[97,405,423,316],jacket_05:[115,409,387,283],jacket_06:[109,411,399,254],pants_01:[165,618,287,173],pants_02:[164,619,289,174],pants_03:[165,618,288,175],pants_04:[164,618,289,175],pants_05:[168,618,282,126],pants_06:[162,618,293,175],shoes_01:[160,756,298,85],shoes_02:[160,756,298,86],shoes_03:[161,758,296,83],shoes_04:[160,755,297,87],shoes_05:[162,728,293,115],shoes_06:[160,754,297,88],top_01:[135,408,347,252],top_02:[122,407,373,253],top_03:[121,409,375,251],top_04:[135,411,348,249],top_05:[121,408,374,252],top_06:[120,410,376,250],top_07:[122,407,373,253]};
 function thumb(tab, o){ if (!o[0]) return `<img src="${I('b9c250de05b48d05')}" alt="" style="width:36px;left:22px;top:20px">`;
+  const c = BOX[o[0]]; if (c){ const k = Math.min(72/c[2], 60/c[3], .42); return `<span style="position:absolute;left:${40 - c[2]*k/2}px;top:${38 - c[3]*k/2}px;width:${c[2]*k}px;height:${c[3]*k}px;overflow:hidden"><img src="char/${o[0]}.png" alt="" style="width:${617*k}px;left:${-c[0]*k}px;top:${-c[1]*k}px"></span>`; }
   if (tab !== 'hair') return `<img src="char/${o[0]}.png" alt="" style="width:150px;left:-35px;top:${tab === 'eyes' ? -42 : -42}px">`;
   const pony = o[0] === 'hair_04', [, , w, h, t] = o;
   return `<span style="position:absolute;left:${40 - w/2}px;top:${t - 6}px;width:${w}px;height:${h}px;overflow:hidden"><img src="char/${o[0]}.png" alt="" style="left:${pony ? -11.63 : -17.57}%;top:0;width:${pony ? 116.28 : 135.14}%;height:${pony ? 161.29 : 181.82}%"></span>`; }
-const photoPick = {hair:'hair_01', eyes:'eyes_03', glasses:'glasses_01'};
+const READ = ['hair','eyes','glasses'];   // 사진에서 읽는 부분
+const photoPick = {...WEAR, hair:'hair_01', eyes:'eyes_03', glasses:'glasses_01'};
 function customize(){ const p = !S.manual;
   return `<section class="card lg"><div class="lp"><div style="position:absolute;left:96px;top:174px">${chr(288.047, 420, me())}</div><button class="reset" data-a="reset">${im('916e9f07e8202282')}${p ? '처음 모습으로' : '처음부터 다시'}</button></div>
   <div class="rp">${stepper(1, 0)}<h1 class="t32">${p ? '짠! 닮지 않은 부분은 직접 수정해주세요.' : '나를 닮은 모습으로 직접 만들어 보세요.'}</h1>
-  <div class="seg" role="tablist">${[['hair','머리'],['eyes','눈'],['glasses','안경']].map(([k, l]) => `<button role="tab" aria-selected="${S.tab === k}" class="${S.tab === k ? 'on' : ''}" data-a="tab:${k}">${l}</button>`).join('')}</div>
-  <div class="opts">${OPT[S.tab].map(o => `<button class="opt ${S[S.tab] === o[0] ? 'on' : ''}" aria-pressed="${S[S.tab] === o[0]}" data-a="pick:${o[0]}"><span class="th">${thumb(S.tab, o)}</span>${p && photoPick[S.tab] === o[0] ? '<span class="ph">사진</span>' : ''}${S[S.tab] === o[0] ? `<span class="ck">${im('0a4fc413ba9df3d1')}</span>` : ''}${o[1]}</button>`).join('')}</div>
-  <div class="foot"><button class="b M txt" data-a="go:photo">${p ? '다른 사진으로 하기' : '사진으로 하기'}</button><button class="b M pri w160" data-a="go:name">${p ? '이대로 하기' : '다 만들었어요'}</button></div></div></section>`; }
+  <div class="seg" role="tablist">${TABS.map(([k, l]) => `<button role="tab" aria-selected="${S.tab === k}" class="${S.tab === k ? 'on' : ''}" data-a="tab:${k}">${l}</button>`).join('')}</div>
+  <div class="opts ${OPT[S.tab].length > 10 ? 'tight' : ''}">${OPT[S.tab].map(o => `<button class="opt ${S[S.tab] === o[0] ? 'on' : ''}" aria-pressed="${S[S.tab] === o[0]}" data-a="pick:${o[0]}"><span class="th">${thumb(S.tab, o)}</span>${p && READ.includes(S.tab) && photoPick[S.tab] === o[0] ? '<span class="ph">사진</span>' : ''}${S[S.tab] === o[0] ? `<span class="ck">${im('0a4fc413ba9df3d1')}</span>` : ''}${o[1]}</button>`).join('')}</div>
+  <div class="foot"><button class="b M txt" data-a="go:photo">${p ? '다른 사진으로 하기' : '사진으로 만들기'}</button><button class="b M pri w160" data-a="go:name">이대로 하기</button></div></div></section>`; }
 const DATA = [['c0dd52ffb95375af','장시간 연속 작업','너무 오래 쉬지 않고 일하면 알려드려요.'],['2304e9e19d602067','햇빛 보기','햇빛을 오래 못 봤다면 산책을 추천해요.'],['47d69c92c8855542','신체적인 부담','심박수나 혈압에 큰 변화가 있으면 알려드려요.'],['c76f2d3fb5599e20','과도한 무수면','수면과 일정을 보고 쉬어야 할 때를 알려드려요.']];
 const tg = (on, c = '') => `<span class="tg ${c} ${on ? 'on' : ''}"></span>`;
 const SCR = {
@@ -227,8 +238,11 @@ function sleep(){ VIEW.prop = ''; VIEW.ov = 'sleep'; q('#wg').classList.add('hid
   q('#ovl').innerHTML = `<div class="slp ${S.hide ? 'hid' : ''}"><img class="ps" src="img/meditate.png" alt=""><p class="a">쉬는 중</p><p class="n">0:00</p><button class="snd ${S.mute ? 'off' : ''}" data-a="mute" aria-label="소리">${im('f1b1d03cddfba133')}</button><div class="pb"><i style="width:0"></i></div><button class="hb" data-a="hide" role="switch" aria-checked="${S.hide}"><span>쉬는 동안 시간 숨기기 ${tg(S.hide)}</span><small>쉬는 시간이 끝나면 워치로 알려드려요.</small></button><button class="b M" style="background:#fff" data-a="wake">일하러 가기</button></div>`; if (!SHOT) tick(); mark(); }
 function endRest(why){ clearInterval(slT); log('rest_end', `긴 쉼 · ${((Date.now() - slFrom)/1000).toFixed(1)}s · ${why}`); VIEW.ov = ''; q('#ovl').innerHTML = ''; setProp('back'); }
 
+/* ── 업무 화면이 아닐 때 뒤에 보이는 바탕 화면의 메뉴 막대 ── */
+const DESK = `<div class="mb ob"><div><svg width="15" height="18" viewBox="0 0 15 18" fill="#111" aria-hidden="true"><path d="M12.2 9.5c0-2 1.6-2.9 1.7-3-1-1.400-2.400-1.600-2.900-1.600-1.300-.1-2.400.7-3 .7s-1.600-.7-2.600-.7C4 5 2.700 5.800 2 7c-1.500 2.500-.4 6.300 1 8.300.7 1 1.500 2.100 2.600 2.100s1.400-.7 2.700-.7 1.600.7 2.700.6c1.100 0 1.800-1 2.500-2 .8-1.200 1.100-2.300 1.100-2.300s-2.400-.9-2.400-3.500zM10.200 3.500c.5-.7.9-1.600.8-2.500-.8 0-1.800.5-2.300 1.200-.5.6-1 1.500-.8 2.400.8.100 1.700-.4 2.300-1.100z"/></svg><b>phew</b><span>Rest</span><span>To-do</span><span>Tracking</span><span>Mini Me</span><span>Window</span><span>Help</span></div><div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 8.8a15 15 0 0 1 20 0M5.5 12.4a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0"/><circle cx="12" cy="19.5" r="1" fill="currentColor"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.6-4.6"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="10" r="3.2"/><path d="M6.2 18.4a7 7 0 0 1 11.6 0"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="7" rx="3.5"/><rect x="3" y="13" width="18" height="7" rx="3.5"/><circle cx="16.5" cy="7.5" r="1.8" fill="currentColor"/><circle cx="7.5" cy="16.5" r="1.8" fill="currentColor"/></svg><span>Mon Jun 10&nbsp; 9:41 AM</span></div></div>`;
+
 /* ── 화면 전환 ── */
-function show(n, arg){ const same = cur === n, h = n.startsWith('splash') ? splash(+n.slice(6)) : SCR[n](); cur = n; if (same && n !== 'work') paint(stage, h); else stage.innerHTML = h; if (n === 'work'){ twBind(!SHOT); widget(); clock(); }
+function show(n, arg){ const same = cur === n, h = (n === 'work' ? '' : DESK) + (n.startsWith('splash') ? splash(+n.slice(6)) : SCR[n]()); cur = n; if (same && n !== 'work') paint(stage, h); else stage.innerHTML = h; if (n === 'work'){ twBind(!SHOT); widget(); clock(); }
   if (n === 'making' && !SHOT) setTimeout(() => { if (cur === 'making') show('customize'); }, 2600);
   if (n === 'name' && !SHOT) q('#nm').focus(); save(); mark(); }
 const redraw = () => cur === 'work' ? widget() : show(cur);
@@ -240,9 +254,9 @@ function say(t){ t = t.trim(); if (!t) return; LOG.push(['me', esc(t)]); log('ch
 const ACT = {
   splash: n => show('splash' + n), go: n => show(n),
   photo: () => q('#file').click(),
-  manual: () => { Object.assign(S, {manual:true, photo:false, hair:'hair_08', eyes:'eyes_03', glasses:'glasses_01', tab:'hair'}); show('customize'); },
+  manual: () => { Object.assign(S, {manual:true, photo:false, hair:'hair_01', eyes:'eyes_03', glasses:'glasses_01', ...WEAR, tab:'hair'}); show('customize'); },
   tab: k => { S.tab = k; show('customize'); }, pick: k => { S[S.tab] = k || ''; show('customize'); },
-  reset: () => { Object.assign(S, S.manual ? {hair:'', eyes:'eyes_03', glasses:''} : photoPick); show('customize'); },
+  reset: () => { Object.assign(S, S.manual ? {hair:'', eyes:'eyes_03', glasses:'', ...WEAR} : photoPick); show('customize'); },
   named: () => { S.name = q('#nm').value.trim(); save(); if (SEG === 1){ finish('이름까지 지음'); return; } show('settings'); },
   data: i => { S.data[i] = S.data[i] ? 0 : 1; show('settings'); }, noti: i => { S.noti = +i; show('notify'); },
   day: i => { S.day = +i; S.per = DAYS[i][3]; S.longOn = DAYS[i][4]; show('home'); }, det: () => { VIEW.det = !VIEW.det; show('home'); },
