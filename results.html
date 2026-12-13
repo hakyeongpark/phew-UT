@@ -13,7 +13,7 @@
 </style>
 </head>
 <body>
-<div class="out"><header><div><h1>phew 2차 UT 결과</h1><p class="sm" id="cnt"></p></div><div class="row"><a class="b s" href="host.html">진행자 화면</a><button class="b s" id="imp">파일 불러오기</button><button class="b s" id="json">전체 저장(JSON)</button><button class="b s" id="csv">로그 저장(CSV)</button><input type="file" id="file" accept=".json,application/json" multiple hidden></div></header><div id="out"></div></div>
+<div class="out" hidden><header><div><h1>phew 2차 UT 결과</h1><p class="sm" id="cnt"></p></div><div class="row"><a class="b s" href="host.html">진행자 화면</a><button class="b s" id="imp">파일 불러오기</button><button class="b s" id="json">전체 저장(JSON)</button><button class="b s" id="csv">로그 저장(CSV)</button><input type="file" id="file" accept=".json,application/json" multiple hidden></div></header><div id="out"></div></div>
 <script src="plan.js"></script>
 <script>
 (() => {
@@ -44,7 +44,7 @@ function render(){
   heat('a'); heat('b');
 }
 function heat(v){ const el = g('h' + v), pts = runs(task, v).flatMap(taps), by = {}; pts.forEach(p => (by[p.st] = by[p.st] || []).push(p)); const ks = Object.keys(by).sort((x, y) => by[y].length - by[x].length);
-  const nm = v === 'a' ? '원본' : '개선안'; if (!ks.length){ el.innerHTML = `<h3 class="${v.toUpperCase()}">${nm}</h3><p class="sm">누른 기록이 없어요.</p>`; return; } if (!by[sel[v]]) sel[v] = ks[0];
+  const nm = v === 'a' ? 'A안 (원본)' : 'B안 (개선안)'; if (!ks.length){ el.innerHTML = `<h3 class="${v.toUpperCase()}">${nm}</h3><p class="sm">누른 기록이 없어요.</p>`; return; } if (!by[sel[v]]) sel[v] = ks[0];
   el.innerHTML = `<h3 class="${v.toUpperCase()}">${nm}</h3><select aria-label="${nm} 화면">${ks.map(k => `<option ${k === sel[v] ? 'selected' : ''} value="${escH(k)}">${escH(k)} (${by[k].length})</option>`).join('')}</select><div class="hb"><iframe src="${v}/?shot=${encodeURIComponent(sel[v])}" title="${nm} 화면" tabindex="-1"></iframe><canvas width="1440" height="900"></canvas></div>`;
   el.querySelector('select').onchange = e => { sel[v] = e.target.value; heat(v); };
   const hb = el.querySelector('.hb'), fr = hb.querySelector('iframe'), vp = by[sel[v]].map(p => p.w >= 1400 ? p.w + 'x' + (v === 'a' ? p.h + 34 : p.h) : '').filter(Boolean), [VW, VH] = (vp.sort((a, b) => vp.filter(x => x === b).length - vp.filter(x => x === a).length)[0] || '1440x900').split('x').map(Number), k = hb.clientWidth/VW, cv = hb.querySelector('canvas'); fr.style.width = VW + 'px'; fr.style.height = VH + 'px'; cv.width = VW; cv.height = VH; hb.style.aspectRatio = VW + '/' + VH; fr.style.transform = `scale(${k})`;
@@ -61,7 +61,7 @@ g('csv').onclick = () => { const q = v => { v = String(v ?? ''); if (/^[=+\-@]/.
     s.talks.forEach(t => { ['a', 'b'].forEach(v => PLAN[t.task-1].ask.forEach((k, i) => L.push([s.pid, '', '', 'T' + t.task, '', 'rating', k + ' = ' + (t.scores[v][i] ?? ''), t.task, v, t.order.indexOf(v) + 1].map(q).join(',')))); L.push([s.pid, '', '', 'T' + t.task, '', 'preference', t.pref || '', t.task, '', ''].map(q).join(','));  }); });
   D.forEach(s => notesOf(s).forEach(t => L.push([s.pid, '', t.clock, t.task ? 'T' + t.task : '', t.where, 'memo', t.text, t.task || '', t.v || '', ''].map(q).join(','))));
   saveFile(`phew-ut2-log-${day()}.csv`, '﻿' + L.join('\n'), 'text/csv'); };
-render();
+gate(() => { document.querySelector('.out').hidden = false; render(); });
 })();
 </script>
 </body>

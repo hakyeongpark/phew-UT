@@ -996,6 +996,7 @@ body.ab .rdrag,body.ab .rest2 .rc,body.ab .rest2 .snd,body.ab .rest2 .bar,body.a
 body.ab .rest2 .lbl,body.ab .rest2 .tm{margin-top:var(--dy)}
 body.ab .bchar{margin-top:var(--dy)}body.ab .bchar:not(.floaty),body.ab .lbeam,body.ab .spark,body.ab .spill{margin-left:var(--dx)}body.ab .spark{margin-top:var(--dy)}
 body.ab .pill{margin-top:calc(var(--dy)*2)}
+body.ab .dl .face{left:auto;right:52px}
 body.ab .fadein,body.ab .chat2,body.ab .chat2 .mrow,body.ab .pcard,body.ab .lcard,body.ab .rdrag,body.ab .morecard,body.ab .menu,body.ab .tmenu,body.ab .card,body.ab .toast{animation:none!important}
 </style>
 <header class="appbar"><nav class="tabs" id="tabs" aria-label="기능 흐름"></nav><div class="subs" id="subs"></div><button class="restart" data-act="restart"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><span>처음부터</span></button></header>
@@ -1100,12 +1101,12 @@ function show(name, opts={}){
 /* 노트북 디스플레이 1435×932 = 1440×935(0.997배). 위 34는 늘 보이는 메뉴 막대, 아래 1440×901에 화면이 들어감 */
 const LW = 1485, LH = 958.25, DW = 1435.06, AW = 1440, AH = 901;
 const $os = document.getElementById('os');
-/* 2차 UT: 화면을 가로세로 빈틈 없이 채운다. 가운데 놓이던 것은 --dx, --dy 만큼 옮긴다 */
+/* 2차 UT: 실제 크기(1배)로 두고 화면을 가로세로 빈틈 없이 채운다. 1440×900보다 작은 창에서만 줄인다. 가운데 놓이던 것은 --dx, --dy 만큼 옮긴다 */
 function abFit(){
-  const vw = window.innerWidth, vh = window.innerHeight, k = Math.min(vw/1440, vh/935), W = vw/k, H = vh/k - 34, b = document.body, scr = SCREENS[current];
+  const vw = window.innerWidth, vh = window.innerHeight, k = Math.min(vw/1440, vh/900, 1), W = vw/k, H = vh/k - 34, b = document.body, scr = SCREENS[current];
   b.classList.add('ab'); b.style.setProperty('--W', W + 'px'); b.style.setProperty('--H', H + 'px'); b.style.setProperty('--dx', (W-1440)/2 + 'px'); b.style.setProperty('--dy', (H-900)/2 + 'px');
   $laptop.style.transform = `scale(${k})`; $lapWrap.style.width = vw + 'px'; $lapWrap.style.height = vh + 'px'; $os.style.transform = 'none';
-  const full = !scr || scr.size[0] >= 1400; if (full) currentSize = [W, H]; const [w, h] = currentSize, s = full ? 1 : Math.min((W-120)/w, (H-70)/h, 1);
+  const full = !scr || scr.size[0] >= 1400; if (full) currentSize = [W, H]; const [w, h] = currentSize, s = full ? 1 : Math.min((W-120)/w, (H-60)/h, 1);
   $screen.style.width = w + 'px'; $screen.style.height = h + 'px'; $screen.classList.toggle('win', !full); $desk.hidden = full;
   $slot.style.transform = `translate(${(W-w*s)/2}px, ${(H-h*s)/2}px) scale(${s})`; placeWatch(Math.min(k, 1));
 }

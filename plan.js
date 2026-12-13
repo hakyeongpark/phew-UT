@@ -30,5 +30,12 @@ window.STORE = 'phew-ab-sessions';
 window.loadS = () => { try { return JSON.parse(localStorage.getItem(STORE) || '[]'); } catch { return []; } };
 window.escH = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 window.saveFile = (name, text, type) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type})); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
-window.word = i => ['첫 번째 화면', '두 번째 화면'][i];
+window.plan = v => v.toUpperCase() + '안';   // 참가자에게 보이는 이름. A안 = 1차 원본, B안 = 개선안
+/* 진행자 화면과 결과 화면의 비밀번호. 맞는지는 서버(api/ut.js)가 확인하고, 이 탭을 닫을 때까지 다시 묻지 않는다 */
+window.PIN = () => sessionStorage.getItem('phew-ab-pin') || '';
+window.gate = async open => { const ok = p => api({op:'pin', pin:p}); if (PIN()) return open();
+  const m = document.createElement('main'); m.className = 'wrap'; m.innerHTML = `<form class="panel" style="width:420px"><p class="k">진행자 전용</p><h1>비밀번호를 입력해주세요</h1><input type="password" id="pin" inputmode="numeric" autocomplete="off" aria-label="비밀번호" aria-describedby="pinErr" style="margin-top:24px"><p class="sm" id="pinErr" role="alert" style="color:#c22a1c;min-height:21px"></p><button class="b pri" style="width:100%;margin-top:12px">들어가기</button></form>`;
+  document.body.prepend(m); const i = m.querySelector('input'), e = m.querySelector('#pinErr'), b = m.querySelector('button'); i.focus();
+  m.firstChild.onsubmit = async x => { x.preventDefault(); if (!i.value || b.disabled) return; b.disabled = true; e.textContent = '';
+    try { await ok(i.value); sessionStorage.setItem('phew-ab-pin', i.value); m.remove(); open(); } catch (r) { e.textContent = r.code === 403 ? '비밀번호가 맞지 않아요.' : '연결이 잠깐 끊겼어요. 다시 해주세요.'; b.disabled = false; i.select(); } }; };
 window.api = async o => { const r = await fetch('/api/ut', {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify(o)}), j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || '연결 오류'), {code:r.status}); return j; };

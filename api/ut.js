@@ -2,6 +2,7 @@
    Vercel Runtime Cache에 하루 동안만 담아 둔다. 원본 기록은 참가자 브라우저에 있고, 캐시에서 빠진 묶음은 진행자가 다시 달라고 한다. */
 const crypto = require('node:crypto');
 const { getCache } = require('@vercel/functions');
+const PIN = process.env.HOST_PIN || '1234';   // 진행자 비밀번호
 const TTL = 86400, LIM = 400000;
 const hash = k => crypto.createHash('sha256').update(String(k)).digest('hex');
 const okR = r => typeof r === 'string' && /^[a-z0-9]{12}$/.test(r), okN = n => Number.isInteger(n) && n > 0 && n < 100000, okS = s => typeof s === 'string' && /^[a-z0-9]{4,20}$/.test(s);
@@ -10,12 +11,14 @@ module.exports = async (req, res) => {
   const bad = (c, m) => res.status(c).json({error: m});
   if (req.method !== 'POST') return bad(405, 'POST만 받아요');
   let b = req.body; try { if (typeof b === 'string') b = JSON.parse(b); } catch { return bad(400, '형식 오류'); }
+  if (b && b.op === 'pin') return b.pin === PIN ? res.json({ok: true}) : bad(403, '비밀번호가 맞지 않아요');
   if (!b || !okR(b.r)) return bad(400, '세션 코드 오류');
   if (JSON.stringify(b).length > LIM) return bad(413, '너무 커요');
   const c = getCache({namespace: 'ut2'}), put = (k, v) => c.set(k, v, {ttl: TTL}), R = b.r;
   const room = await c.get(R), host = () => room && typeof b.key === 'string' && room.h === hash(b.key);
   if (b.op === 'open'){   // 진행자: 세션 열기. 캐시에서 사라졌으면 같은 코드로 다시 연다
     if (typeof b.key !== 'string' || b.key.length < 16 || !b.conf) return bad(400, '형식 오류');
+    if (b.pin !== PIN) return bad(403, '비밀번호가 맞지 않아요');
     if (room && !host()) return bad(403, '이미 있는 코드예요');
     await put(R, {h: hash(b.key), conf: b.conf}); return res.json({ok: true});
   }

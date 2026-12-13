@@ -284,8 +284,8 @@ q('#file').addEventListener('change', e => { if (!e.target.files.length) return;
 
 /* ── 탭 좌표 · 붙여넣기 막기 ── */
 let sc = 1;
-let W = 1440, H = 900;   // 화면 비율에 맞춰 넓어지는 크기
-function fit(){ sc = Math.min(innerWidth/1440, innerHeight/900); W = innerWidth/sc; H = innerHeight/sc; stage.style.width = W + 'px'; stage.style.height = H + 'px'; stage.style.transform = `scale(${sc})`; }
+let W = 1440, H = 900;   // 실제 크기(1배)로 두고 남는 만큼 넓힌다. 1440×900보다 작은 창에서만 줄인다
+function fit(){ sc = Math.min(innerWidth/1440, innerHeight/900, 1); W = innerWidth/sc; H = innerHeight/sc; stage.style.width = W + 'px'; stage.style.height = H + 'px'; stage.style.transform = `scale(${sc})`; }
 addEventListener('resize', fit); fit();
 const pt = e => [Math.round(e.clientX/sc), Math.round(e.clientY/sc)];
 document.addEventListener('pointerdown', e => { const [px, py] = pt(e), el = e.target.closest('[data-a],input,textarea,[data-drag],[data-hd]'); const label = el ? (el.getAttribute('aria-label') || el.textContent || el.title || '').replace(/[\s|]+/g, ' ').trim().slice(0, 24) : '';
