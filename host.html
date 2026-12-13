@@ -55,8 +55,8 @@ async function live(r, key){
   const C = H.conf, url = new URL('./?r=' + r, location.href.split('#')[0].replace(/host\.html.*$/, '')).href;
   let have = 0, st = null, off = 0, seen = 0, netErr = false, dirty = false, R, runAt = 0, t0 = 0, shown = false, wants = '', cmd = H.ended ? {id:H.ended, act:'end'} : null;
   const reset = () => { R = {id:r, pid:C.pid, started:C.made, steps:C.steps, runs:[], talks:[], notes:H.notes, stopped:!!H.ended}; st = null; runAt = t0 = 0; };
-  const nm = i => { const s = C.steps[i]; return s ? PLAN.find(p => p.id === s.task).name : ''; }, ver = s => s.v === 'a' ? 'A안(원본)' : 'B안(개선안)';
-  $.innerHTML = `<div id="live"><header class="top"><h1>${escH(C.pid)}</h1><span class="st" id="net">참가자를 기다리는 중</span><span class="g"></span><button class="b s" id="cp">참가자 링크 복사</button><button class="b s" id="cph">진행자 링크 복사</button><a class="b s" href="results.html" target="_blank" rel="opener">결과 보기</a><button class="b s" id="end" style="background:#fdecea;color:#b3261e">UT 종료하기</button></header>
+  const nm = i => { const s = C.steps[i]; return s ? PLAN.find(p => p.id === s.task).name : ''; }, ver = s => s.v === 'a' ? 'A안' : 'B안';
+  $.innerHTML = `<div id="live"><header class="top"><h1>${escH(C.pid)}</h1><span class="st" id="net">참가자를 기다리는 중</span><span class="st" id="sb" role="status"></span><span class="g"></span><button class="b s" id="cp">참가자 링크 복사</button><button class="b s" id="cph">진행자 링크 복사</button><a class="b s" href="results.html" target="_blank" rel="opener">결과 보기</a><button class="b s" id="end" style="background:#fdecea;color:#b3261e">UT 종료하기</button></header>
   <section class="col"><h2 id="what">시작 전</h2><div id="tm">0:00</div><p class="sm" id="lim"></p><div class="row" style="margin-top:14px"><button class="b s pri" id="next" disabled>다음으로 넘기기</button><button class="b s" id="skip" hidden>못 마침으로 넘기기</button></div><p class="sm" id="cst" role="status"></p><div id="ask"></div><h2>진행 순서</h2><ul class="steps" id="steps"></ul></section>
   <section class="col"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">행동 기록</h2><label class="sm" style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="all"> 탭 좌표까지 모두 보기</label></div><div id="log" tabindex="0" aria-label="행동 기록"></div></section>
   <section class="col"><h2><label for="memo">메모</label></h2><textarea id="memo" placeholder="Enter로 저장, Shift+Enter로 줄바꿈"></textarea><div class="row" style="margin-top:8px"><button class="b s pri" id="add">메모 저장</button><button class="b s" id="file">파일로 저장</button></div><div id="notes"></div></section></div>
@@ -98,7 +98,11 @@ async function live(r, key){
   const store = () => { try { localStorage.setItem(HK, JSON.stringify(H)); return true; } catch { return false; } };
   function save(){ if (H.ended && H.endAt) R.runs.forEach(x => { if (!x.end) Object.assign(x, {ms:Math.max(0, H.endAt - runAt), end:'진행자가 UT를 종료함'}); });   // 참가자 쪽 마침 신호가 안 와도 걸린 시간을 남긴다
     const rec = {...R, notes:H.notes}; if (!rec.runs.length && !rec.notes.length) return; if (over()) rec.ended = H.endAt || st.rt;
-    let ok = store(); try { localStorage.setItem(STORE, JSON.stringify(loadS().filter(x => x.id !== r).concat(rec))); } catch { ok = false; } if (!ok) g('cst').textContent = '이 브라우저의 저장 공간이 부족해요. 파일로 저장한 뒤 결과 화면에서 지난 기록을 지워주세요.'; dirty = false; }
+    let ok = store(); try { localStorage.setItem(STORE, JSON.stringify(loadS().filter(x => x.id !== r).concat(rec))); } catch { ok = false; } if (!ok) g('cst').textContent = '이 브라우저의 저장 공간이 부족해요. 파일로 저장한 뒤 결과 화면에서 지난 기록을 지워주세요.'; dirty = false; push(rec); }
+  /* 서버 보관(Supabase): 과제가 끝나거나 점수·메모가 늘 때만 보낸다(15초에 한 번, 끝났을 때는 바로) */
+  let sbKey = '', sbAt = 0, sbBusy = false, sbRec = null;
+  async function push(rec){ sbRec = rec; const k = [rec.runs.length, rec.talks.length, rec.notes.map(n => n.id).join(''), !!rec.ended].join('/'), now = Date.now(); if (sbBusy || k === sbKey || (!rec.ended && now - sbAt < 15000)) return;
+    sbBusy = true; sbAt = now; try { await sbPush(rec); sbKey = k; const e = g('sb'); if (e){ e.className = 'st ok'; e.textContent = '서버에 보관함 ' + new Date().toLocaleTimeString('ko-KR', {hour:'2-digit', minute:'2-digit'}); } } catch (x) { const e = g('sb'); if (e){ e.className = 'st no'; e.textContent = '서버 보관 실패. 파일로도 저장해주세요'; } } sbBusy = false; }
   function add(){ const m = g('memo'), t = m.value.trim(); if (!t) return; const s = st && C.steps[st.i]; H.notes.push({id:rnd(8), at:Date.now(), task:s ? s.task : 0, v:s && s.v || '', where:!s ? '' : st.st === 'run' || st.st === 'scene' ? ver(s) : '인터뷰', clock:st && !over() ? f((Date.now() + off - st.rt)/1000) : '', text:t}); m.value = ''; notes(); save(); m.focus(); }
   g('add').onclick = add; g('memo').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229){ e.preventDefault(); add(); } };
   g('notes').onclick = e => { const b = e.target.closest('[data-del]'); if (b && confirm('이 메모를 지울까요?')){ H.notes = H.notes.filter(n => n.id !== b.dataset.del); notes(); save(); } };
@@ -121,7 +125,7 @@ async function live(r, key){
     } catch (e) { if (e.code === 404) await api({op:'open', r, key, conf:C, pin:PIN()}).then(() => cmd && ctl()).catch(() => {}); else netErr = true; }
     setTimeout(pull, st && st.st === 'done' && !wants ? 10000 : H.ended && Date.now() + off - H.endAt > 60000 ? 5000 : 1200); }
   reset(); const q = []; for (let n = 1; H.packs[n]; n++) q.push(H.packs[n]); if (q.length){ L.innerHTML = ''; take(q); seen = 1; }
-  view(); notes(); if (over()) finish(true); const iv = setInterval(() => { if (!isHere()) return clearInterval(iv); clock(); }, 300), sv = setInterval(() => { if (!isHere()) return clearInterval(sv); if (dirty) save(); }, 3000); addEventListener('pagehide', () => { if (dirty && isHere()) save(); });
+  view(); notes(); if (over()) finish(true); const iv = setInterval(() => { if (!isHere()) return clearInterval(iv); clock(); }, 300), sv = setInterval(() => { if (!isHere()) return clearInterval(sv); if (dirty) save(); else if (sbRec) push(sbRec); }, 3000); addEventListener('pagehide', () => { if (dirty && isHere()) save(); });
   pull();
 }
 function route(){ const m = location.hash.match(/^#([a-z0-9]{12})\.([a-z0-9]{24})$/); m ? live(m[1], m[2]) : setup(); }
