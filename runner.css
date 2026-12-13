@@ -26,3 +26,5 @@ html{-webkit-tap-highlight-color:transparent}
 /* 평가 화면: 방금 본 두 화면을 나란히 다시 보여준다 */
 .seen{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:20px 0 8px}.seen figure{margin:0}.seen figcaption{margin-top:8px;font-size:15px;font-weight:600;text-align:center}
 .shot{position:relative;aspect-ratio:16/10;overflow:hidden;border-radius:12px;background:#222}.shot iframe{position:absolute;left:0;top:0;width:1440px;height:900px;border:0;transform-origin:0 0;pointer-events:none}
+.seen .shot{cursor:zoom-in}.seen .shot:hover,.seen .shot:focus-visible{outline:3px solid var(--pri, #F08A24);outline-offset:2px}
+.zoom{position:fixed;inset:0;z-index:50;background:rgba(20,24,30,.82);display:flex;align-items:center;justify-content:center;cursor:zoom-out}.zoom figure{margin:0}.zoom figcaption{margin-top:14px;color:#fff;font-size:17px;font-weight:600;text-align:center}
