@@ -44,6 +44,8 @@ setInterval(sbPump, 2000);
 function rest(){ try { const w = P.st === 'run' && box && box.fr.contentWindow; return w && w.abRest ? {i:P.at, ...w.abRest.list()} : null; } catch { return null; } }
 function obey(c){ if (!c || c.id === P.cmd || P.st === 'done') return;
   if (c.act === 'end'){ P.cmd = c.id; keep(); if (box) box.fin(false, '진행자가 UT를 종료함', true); else go('done'); return; }
+  /* 진행자가 고른 단계로 바로 이동한다. 앞뒤 어디든 갈 수 있고, 열려 있던 과제는 못 마친 것으로 남긴다 */
+  if (c.act === 'jump'){ P.cmd = c.id; keep(); if (!P.steps[c.to]) return; document.querySelectorAll('.zoom').forEach(z => z.remove()); const mv = () => { P.at = c.to; begin(); }; box ? box.fin(false, '진행자가 다른 단계로 이동함', mv) : mv(); return; }
   if (c.i !== P.at || c.st !== P.st) return; P.cmd = c.id; keep();
   if (c.act === 'rest'){ if (rest()) box.fr.contentWindow.abRest.set(c.k, c.l); return; }
   if (P.st === 'run' && box) box.fin(c.act === 'ok', T().judge ? (c.act === 'ok' ? '진행자가 성공으로 표시' : '진행자가 실패로 표시') : c.act === 'ok' ? '진행자가 마침' : '진행자가 넘김'); else if (P.st === 'wait') adv(); else if (P.st === 'scene') run(); else if (P.st === 'intro') begin(); }
@@ -57,14 +59,15 @@ function begin(){ const s = step(); go(s.type === 'run' ? 'scene' : 'talk'); }
 function intro(){ page(`<p class="k">phew</p><h1>일하는 나를 지켜보다가, 쉴 때를 챙겨주는 서비스예요</h1><p class="lead">나를 닮은 ‘작은 나’가 컴퓨터 화면 한쪽에 함께 있어요. 오래 앉아 있거나 지쳐 보이면 잠깐 쉬자고 말을 걸어요.</p>
   <p class="lead">오늘은 과제마다 A안과 B안을 차례로 써볼 거예요. 하는 일은 같고 화면만 달라요. 여러분을 평가하는 게 아니라 화면을 평가하는 자리예요. 떠오르는 생각은 소리 내어 말해주세요.</p><p class="lead" style="font-size:15px">화면에서 하는 행동과 입력한 내용은 진행자에게 실시간으로 전해지고 기록돼요. 글을 옮겨 적을 때 복사·붙여넣기는 쓸 수 없어요.</p>
   <div class="foot"><span></span><button class="b pri" id="n">시작할게요</button></div>`); on('n', () => { full(); begin(); }); }
-function scene(){ const s = step(), p = T(); page(`<p class="k">과제 ${p.id}</p><h1>${s.i ? `같은 과제를 이번에는 ${plan(s.v)}으로 해볼게요` : p.scene}</h1>${s.i ? `<p class="lead">상황과 할 일은 방금과 똑같아요. 화면만 ${plan(s.v)}으로 바뀌어요.</p>` : `<p class="lead">같은 과제를 ${plan(s.v)}과 ${plan(s.v === 'a' ? 'b' : 'a')}으로 차례로 한 번씩 해봐요. 먼저 ${plan(s.v)}이에요.</p>`}<div class="todo">${p.todo}<small>${p.end}</small></div>${p.note ? `<p class="sm" style="margin-top:14px">${p.note}</p>` : ''}
+function scene(){ const s = step(), p = T(), again = s.i && (P.ran || []).includes(P.at - 1);   // 첫 번째 안을 건너뛰었으면 상황 설명을 다시 보여준다
+  page(`<p class="k">과제 ${p.id}</p><h1>${again ? `같은 과제를 이번에는 ${plan(s.v)}으로 해볼게요` : p.scene}</h1>${again ? `<p class="lead">상황과 할 일은 방금과 똑같아요. 화면만 ${plan(s.v)}으로 바뀌어요.</p>` : s.i ? `<p class="lead">이번 과제는 ${plan(s.v)}으로 해볼게요.</p>` : `<p class="lead">같은 과제를 ${plan(s.v)}과 ${plan(s.v === 'a' ? 'b' : 'a')}으로 차례로 한 번씩 해봐요. 먼저 ${plan(s.v)}이에요.</p>`}<div class="todo">${p.todo}<small>${p.end}</small></div>${p.note ? `<p class="sm" style="margin-top:14px">${p.note}</p>` : ''}
   <div class="foot"><span></span><button class="b pri" id="n">${plan(s.v)} 열기</button></div>`); on('n', () => { full(); run(); }); }
 function run(){ if (box) return; const s = step(), p = T(), i = P.at; let t0 = Date.now(), ended = false, early = [];   // early: 화면이 다 뜨기 전에 온 기록
-  P.st = 'run'; keep();
+  P.st = 'run'; P.ran = [...(P.ran || []), i]; keep();
   const d = document.createElement('div'); d.id = 'run'; d.style.visibility = 'hidden';   // 다 불러온 뒤에 한 번에 보여준다
   d.innerHTML = `<iframe src="${s.v}/?seg=${s.task}" title="${plan(s.v)}" allow="fullscreen"></iframe><details class="tip"><summary>과제 보기</summary><div><p>${p.todo}</p></div></details>`;
   $.append(d); const fr = d.querySelector('iframe');
-  box = {fr, fin: (ok, why, stop) => { if (ended) return; ended = true; box = null; ev('end', {i, ms:Date.now() - t0, ok, why}); stop ? go('done') : adv(); }, row: r => { const o = {i, t:r.t, s:r.screen, y:r.type, d:r.detail}; early ? early.push(o) : ev('row', o); }};
+  box = {fr, fin: (ok, why, stop) => { if (ended) return; ended = true; box = null; if (!early) ev('end', {i, ms:Date.now() - t0, ok, why}); typeof stop === 'function' ? stop() : stop ? go('done') : adv(); }, row: r => { const o = {i, t:r.t, s:r.screen, y:r.type, d:r.detail}; early ? early.push(o) : ev('row', o); }};
   fr.onload = () => { if (ended) return; t0 = Date.now(); d.style.visibility = ''; const w = $.querySelector('.wrap'); if (w) w.remove(); ev('stage', {i, st:'run'}); early.forEach(o => ev('row', o)); early = null; fr.contentWindow.focus(); }; }
 addEventListener('message', e => { if (e.origin !== location.origin || !box || e.source !== box.fr.contentWindow || !e.data || !e.data.ab) return; if (e.data.row) box.row(e.data.row); if (e.data.done){ const b = box; setTimeout(() => b.fin(true, '화면에서 마침'), 400); } });
 const scale = (n, name, label) => `<div class="sc"><span>${label}</span><div>${Array.from({length:n}, (_, k) => `<label><input type="radio" name="${name}" value="${k+1}" aria-label="${label} ${k+1}점"><b>${k+1}</b></label>`).join('')}</div></div>`;
