@@ -111,6 +111,7 @@ async function live(r, key){
   const store = () => { try { localStorage.setItem(HK, JSON.stringify(H)); return true; } catch { return false; } };
   function save(){ if (H.ended && H.endAt) R.runs.forEach(x => { if (!x.end) Object.assign(x, {ms:Math.max(0, H.endAt - runAt), end:'진행자가 UT를 종료함'}); });   // 참가자 쪽 마침 신호가 안 와도 걸린 시간을 남긴다
     const rec = {...R, notes:H.notes}; if (!rec.runs.length && !rec.notes.length) return; if (over()) rec.ended = H.endAt || st.rt;
+    const was = loadS().find(x => x.id === r); if (was && was.named) Object.assign(rec, {pid:was.pid, named:was.named, namedSent:was.namedSent});   // 결과 화면에서 고친 이름을 지킨다
     let ok = store(); try { localStorage.setItem(STORE, JSON.stringify(loadS().filter(x => x.id !== r).concat(rec))); } catch { ok = false; } if (!ok) g('cst').textContent = '이 브라우저의 저장 공간이 부족해요. 파일로 저장한 뒤 결과 화면에서 지난 기록을 지워주세요.'; dirty = false; push(rec); }
   /* 서버 보관(Supabase): 과제가 끝나거나 점수·메모가 늘 때만 보낸다(15초에 한 번, 끝났을 때는 바로) */
   let sbKey = '', sbAt = 0, sbBusy = false, sbRec = null;
