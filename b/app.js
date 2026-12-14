@@ -197,8 +197,8 @@ function card(){ const P = VIEW.prop;
   if (P === 'near') return `<div class="ty glass"><i></i><i></i><i></i></div>`;
   if (P === 'ask') return `<div class="cta glass"><p class="m">잠깐 쉬고 오는 건 어때?<br>더 능률이 오를 수도 있어.${WORKED}</p><div class="bs"><button class="b S" style="background:#f9fafb" data-a="later">나중에 쉴게</button><button class="b S pt f1" data-a="accept">10분 쉬자</button></div></div>`;
   if (P === 'later') return VIEW.big ? `<div class="cta chb">${nav('me')}<div class="chs">${chat0()}<div class="log">${bubbles()}</div>${chatIn()}</div>${hd()}</div>` : `<div class="cta" style="top:0"><div class="chs">${chh()}<div class="log">${bubbles()}</div>${chatIn()}</div>${hd()}</div>`;
-  if (P === 'dim') return `<div class="cta glass"><div class="m"><h3 style="margin-bottom:8px">쉬는 동안 화면 가릴까?<button data-a="dimX" aria-label="닫기">${im('43bf1324dbcb6e4c')}</button></h3>쉬는 동안 화면을 어둡게 가려요.</div><div class="bs"><button class="b S pri f1" data-a="sleep">화면 어둡게 하기</button></div></div>`;
-  if (P === 'back') return `<div class="cta glass"><div class="m"><h3>${lastWhat} 다 됐어!</h3>다음 할일<br><b style="font-weight:600">상세페이지 시안 정리</b></div><div class="bs"><button class="b S f1" style="background:#fff" data-a="moreAsk">조금 더 쉬기</button><button class="b S pt f1" data-a="resume">시작하기</button></div></div>`;
+  if (P === 'dim') return `<div class="cta glass"><div class="m"><h3>지금은 쉬는 중이야<button data-a="dimX" aria-label="닫기">${im('43bf1324dbcb6e4c')}</button></h3><div class="rp9"><i style="width:${slSec ? rested()/slSec*100 : 0}%"></i></div><div class="rt"><span id="rt">${restTxt()}</span><button data-a="eye" aria-pressed="${!!VIEW.noT}" aria-label="시간 숨기기" class="${VIEW.noT ? 'off' : ''}">${im('4e4b3bd85c05951d')}</button></div></div><div class="bs"><button class="b S f1" style="background:#f9fafb" data-a="wake">일하러 가기</button><button class="b S sec f1" data-a="sleep">화면 어둡게 하기</button></div></div>`;
+  if (P === 'back') return `<div class="cta glass"><div class="m"><h3>${VIEW.early ? '잘 쉬고 왔어?' : lastWhat + ' 다 됐어!'}</h3>${MEMO ? `다음 할일<br><b class="ell1">${esc(MEMO)}</b>` : '이어서 천천히 시작해 볼까?'}</div><div class="bs"><button class="b S f1" style="background:#fff" data-a="moreAsk">조금 더 쉬기</button><button class="b S pt f1" data-a="resume">시작하기</button></div></div>`;
   if (P === 'more') return `<div class="cta glass"><div class="m mo"><h3>얼마나 더 쉴 거야?</h3><span class="tip" id="mt" style="left:${tipX(moreMin)}px">${moreMin}분</span>${range('mr', moreMin, 1, 15)}</div><div class="bs"><button class="b S f1" style="background:#fff" data-a="moreBack">뒤로 가기</button><button class="b S pt f1" id="mg" data-a="moreGo">${moreMin}분 쉬기</button></div></div>`;
   return ''; }
 const tipX = v => 29.5 + (v-1)/14*211;
@@ -214,7 +214,7 @@ function widget(){ const w = q('#wg'); if (!w) return; const n = VIEW.stage, kee
 const setProp = p => { VIEW.prop = p; VIEW.big = false; VIEW.closed = false; widget(); };
 function setStage(n, tab, how){ const from = VIEW.stage; VIEW.stage = n; if (tab) VIEW.tab = tab; VIEW.prop = ''; VIEW.ddm = ''; VIEW.closed = false; if (from !== n) log('widget_stage', `${from}→${n} · ${how}`); widget(); }
 const chatSize = (big, how) => { VIEW.big = big; log('widget_stage', `채팅 ${big ? '크게' : '작게'} · ${how}`); widget(); };
-const busy = () => !!(VIEW.prop || VIEW.ov);
+const busy = () => !!(VIEW.rest || VIEW.prop || VIEW.ov);
 
 /* ── 짧은 쉼: 묻지 않고 화면에 바로 들어오고, 더블 클릭하면 꺼진다. 쉬는 동안에도 뒤 화면을 그대로 누르고 쓸 수 있다 ── */
 const SH = {breath:[30,'화면을 따라서 심호흡해봐!'], eye:[20,'같이 눈 감아보자!'], stretch:[30,'쭉~ 같이 기지개 피자!']}, KO = {breath:'심호흡', eye:'눈 감기', stretch:'기지개'};
@@ -226,7 +226,7 @@ function short(k, why){ if (cur !== 'work' || busy()) return false; const [sec, 
   q('#ovl').innerHTML = `<div class="ov ${k}" data-ov><div class="ed"></div>${rays}<div class="sbk"><div class="cnt"><span>${'<i></i>'.repeat(5)}</span><span id="shn">${sec}초</span></div>${k === 'breath' ? `<div class="br"><img class="cr" src="${I('5a0f129c6613b208')}" alt=""><img class="me" src="img/pray.png" alt=""></div>` : `<img class="pose" src="img/${k === 'eye' ? 'eyesclosed' : 'stretch'}.png" alt="">`}<div class="say" role="status">${say}<small>더블 클릭해서 끄기</small></div></div></div>`;
   mark();   // 위젯은 쉬는 동안에도 그대로 둔다
   const paint = () => { q('#shn').textContent = left + '초'; document.querySelectorAll('.cnt i').forEach((d, i) => d.classList.toggle('on', i <= Math.min(4, Math.floor((sec-left)/sec*5)))); }; paint();
-  const end = (full, how = '더블 클릭') => { if (shEnd !== end) return; shEnd = null; document.removeEventListener('dblclick', dbl); clearInterval(shT); const s = ((Date.now() - started)/1000).toFixed(1); if (full) choose('끝까지 함'); else choose('중간에 끔', s + '초 만에'); log('rest_end', `${KO[k]} · ${s}s · ${full ? '완료' : how}`); VIEW.ov = ''; q('#ovl').innerHTML = ''; resumed(KO[k]); widget(); const n = q('#twIn'), f = document.activeElement; if (n && (!f || f === document.body)) n.focus(); };
+  const end = (full, how = '더블 클릭') => { if (shEnd !== end) return; shEnd = null; document.removeEventListener('dblclick', dbl); clearInterval(shT); const s = ((Date.now() - started)/1000).toFixed(1); if (full && k === 'eye') birdSong(); if (full) choose('끝까지 함'); else choose('중간에 끔', s + '초 만에'); log('rest_end', `${KO[k]} · ${s}s · ${full ? '완료' : how}`); VIEW.ov = ''; q('#ovl').innerHTML = ''; resumed(KO[k]); widget(); const n = q('#twIn'), f = document.activeElement; if (n && (!f || f === document.body)) n.focus(); };
   const dbl = e => { if (!e.target.closest('button,input,textarea,a,#wg')) end(false); };   // 글자 고르기나 버튼 연달아 누르기로는 꺼지지 않는다
   shEnd = end; if (!SHOT) shT = setInterval(() => { if (--left <= 0) end(true); else paint(); }, 1000);
   document.addEventListener('dblclick', dbl); return true; }
@@ -234,16 +234,31 @@ function short(k, why){ if (cur !== 'work' || busy()) return false; const [sec, 
 /* ── 긴 쉼 ── */
 function long(why){ if (cur !== 'work' || busy()) return false; VIEW.stage = 1; propose('긴 쉼', why); setProp('near'); if (!SHOT) setTimeout(() => { if (VIEW.prop === 'near') setProp('ask'); }, 2200); return true; }
 const RK = [['산책하기','strechside'],['스트레칭하기','stretch'],['누워 있기','sit'],['일기 쓰기','diary'],['명상하기','meditate']];
-function modal(){ shStop(); VIEW.prop = ''; VIEW.ov = 'door'; q('#wg').classList.add('hide');
-  q('#ovl').innerHTML = `<div class="scrim"><div class="rm" role="dialog" aria-label="휴식 시작하기"><button class="x" data-a="mx" aria-label="닫기">${im('43bf1324dbcb6e4c').replace('<img', '<img width="32"')}</button><div class="drg"><div class="who">${im('3c686d615a4aa32a')}<img class="in" src="${I('49248cc567cb3e99')}" alt=""><img class="c" data-drag src="img/exhausted.png" alt="작은 나. 문으로 끌어다 놓으세요"></div><div class="gd"><b>끌어다 놓고<br>휴식 시작하기</b>${im('692eda9238d577b1')}</div><div class="dor" data-door><div><img src="img/door.png" alt="문"></div></div></div><input class="inp" id="memo" aria-label="하고 있던 업무" placeholder="하고 있던 업무를 알려주세요 (선택)"><h5>이런 휴식을 추천해요.</h5><div class="kinds">${RK.map((k, i) => `<button data-a="kind:${i}"><img src="img/${k[1]}.png" alt="">${k[0]}</button>`).join('')}</div></div></div>`; mark(); }
+let modMin = 10, MEMO = '';
+const modX = v => 9.5 + (v-1)/14*645;
+function modal(){ shStop(); kind = ''; modMin = 10; VIEW.prop = ''; VIEW.ov = 'door'; q('#wg').classList.add('hide');
+  q('#ovl').innerHTML = `<div class="scrim"><div class="rm" role="dialog" aria-label="휴식 시작하기"><button class="x" data-a="mx" aria-label="닫기">${im('43bf1324dbcb6e4c').replace('<img', '<img width="32"')}</button><div class="who">${im('3c686d615a4aa32a')}<img class="in" src="${I('49248cc567cb3e99')}" alt=""><img class="c" src="img/diary.png" alt="작은 나"></div><h2>어떻게 휴식할까요?</h2><div class="mo"><span class="tip" id="dt" style="left:${modX(modMin)}px">${modMin}분</span>${range('dr', modMin, 1, 15)}</div><div class="kinds">${RK.map((k, i) => `<button data-a="kind:${i}"><img src="img/${k[1]}.png" alt="">${k[0]}</button>`).join('')}</div><input class="inp" id="memo" maxlength="80" aria-label="하고 있던 업무" placeholder="하고 있던 업무를 알려주세요 (선택)" autocomplete="off"></div></div>`; mark(); }
+/* 쉬는 동안 나는 소리: A와 같은 빗소리 파일, 같은 새소리 */
+let rain = null, AUD = null;
+const rainOn = () => { if (SHOT) return; if (!rain){ rain = new Audio('../a/assets/sound/rain_window.mp3'); rain.loop = true; rain.volume = .5; } if (!S.mute) rain.play().catch(() => {}); };
+const rainOff = () => { if (rain){ rain.pause(); rain.currentTime = 0; } };
+const audOpen = () => { try { if (!AUD) AUD = new AudioContext(); if (AUD.state === 'suspended') AUD.resume(); } catch {} };
+document.addEventListener('pointerdown', audOpen, true);
+function birdSong(){ audOpen(); if (!AUD) return; try {
+  const t0 = AUD.currentTime + 0.05, out = AUD.createGain(); out.gain.value = 0.2; out.connect(AUD.destination);
+  const chirp = (t, f1, f2, d) => { const o = AUD.createOscillator(), g = AUD.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + d);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(1, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(out); o.start(t); o.stop(t + d + 0.03); };
+  [[0,2600,4200,.09],[.13,2800,4400,.08],[.25,3000,4600,.07],[.7,3600,2500,.12],[.86,3400,2300,.12],[1.4,2600,4200,.09],[1.53,2800,4500,.08],[1.65,3100,4700,.07],[1.78,3300,4800,.06]].forEach(([dt,a,b,d]) => chirp(t0 + dt, a, b, d));
+  log('eye_sound', '눈 감기 20초 끝 · 새소리'); } catch(e){} }
 let slT = 0, slFrom = 0, slSec = 0, slMin = 10;
-function startRest(min, how){ shStop(); slMin = min; slSec = min * SPM; slFrom = Date.now(); log('rest_start', `${min}분 · ${how}${kind ? ' · ' + kind : ''}`); q('#ovl').innerHTML = ''; VIEW.ov = ''; VIEW.stage = 1; lastWhat = min + '분이'; setProp('dim');
+function startRest(min, how){ shStop(); slMin = min; slSec = min * SPM; slFrom = Date.now(); log('rest_start', `${min}분 · ${how}${kind ? ' · ' + kind : ''}`); q('#ovl').innerHTML = ''; VIEW.ov = ''; VIEW.stage = 1; VIEW.rest = true; lastWhat = min + '분이'; setProp('dim');
   clearInterval(slT); if (!SHOT) slT = setInterval(tick, 250); }
-function tick(){ const el = (Date.now() - slFrom)/1000; const n = q('.slp .n'); if (n){ n.textContent = mm(Math.min(el, slSec)); q('.pb i').style.width = Math.min(100, el/slSec*100) + '%'; }
+const rested = () => Math.min((Date.now() - slFrom)/1000, slSec || 0), restTxt = () => VIEW.noT ? '쉬는 중' : `${rested() >= 60 ? Math.floor(rested()/60) + '분 ' : ''}${Math.floor(rested()%60)}초동안 쉬는 중`;
+function tick(){ const el = (Date.now() - slFrom)/1000; const n = q('.slp .n'), c = q('#rt'); if (c){ c.textContent = restTxt(); q('.rp9 i').style.width = Math.min(100, el/slSec*100) + '%'; } if (n){ n.textContent = mm(Math.min(el, slSec)); q('.pb i').style.width = Math.min(100, el/slSec*100) + '%'; }
   if (el >= slSec) endRest('시간 다 됨'); }
-function sleep(){ VIEW.prop = ''; VIEW.ov = 'sleep'; q('#wg').classList.add('hide'); log('sleep_on', '화면 재우기');
+function sleep(){ VIEW.prop = ''; VIEW.ov = 'sleep'; widget(); q('#wg').classList.add('hide'); log('sleep_on', '화면 재우기'); rainOn();
   q('#ovl').innerHTML = `<div class="slp ${S.hide ? 'hid' : ''}"><img class="ps" src="img/meditate.png" alt=""><p class="a">쉬는 중</p><p class="n">0:00</p><button class="snd ${S.mute ? 'off' : ''}" data-a="mute" aria-label="소리">${im('f1b1d03cddfba133')}</button><div class="pb"><i style="width:0"></i></div><button class="hb" data-a="hide" role="switch" aria-checked="${S.hide}"><span>쉬는 동안 시간 숨기기 ${tg(S.hide)}</span><small>쉬는 시간이 끝나면 워치로 알려드려요.</small></button><button class="b M" style="background:#fff" data-a="wake">일하러 가기</button></div>`; if (!SHOT) tick(); mark(); }
-function endRest(why){ clearInterval(slT); log('rest_end', `긴 쉼 · ${((Date.now() - slFrom)/1000).toFixed(1)}s · ${why}`); VIEW.ov = ''; q('#ovl').innerHTML = ''; setProp('back'); }
+function endRest(why){ clearInterval(slT); VIEW.rest = false; VIEW.early = why === '일하러 가기'; rainOff(); shStop(); VIEW.closed = false; log('rest_end', `긴 쉼 · ${((Date.now() - slFrom)/1000).toFixed(1)}s · ${why}`); VIEW.ov = ''; q('#ovl').innerHTML = ''; setProp('back'); }
 
 /* ── 업무 화면이 아닐 때 뒤에 보이는 바탕 화면의 메뉴 막대 ── */
 const DESK = `<div class="mb ob"><div><svg width="15" height="18" viewBox="0 0 15 18" fill="#111" aria-hidden="true"><path d="M12.2 9.5c0-2 1.6-2.9 1.7-3-1-1.400-2.400-1.600-2.900-1.600-1.300-.1-2.400.7-3 .7s-1.600-.7-2.600-.7C4 5 2.700 5.800 2 7c-1.500 2.500-.4 6.300 1 8.300.7 1 1.500 2.100 2.600 2.100s1.400-.7 2.700-.7 1.600.7 2.700.6c1.100 0 1.800-1 2.500-2 .8-1.200 1.100-2.300 1.100-2.300s-2.400-.9-2.400-3.500zM10.200 3.500c.5-.7.9-1.600.8-2.500-.8 0-1.800.5-2.300 1.200-.5.6-1 1.500-.8 2.400.8.100 1.700-.4 2.300-1.100z"/></svg><b>phew</b><span>Rest</span><span>To-do</span><span>Tracking</span><span>Mini Me</span><span>Window</span><span>Help</span></div><div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 8.8a15 15 0 0 1 20 0M5.5 12.4a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0"/><circle cx="12" cy="19.5" r="1" fill="currentColor"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.6-4.6"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="10" r="3.2"/><path d="M6.2 18.4a7 7 0 0 1 11.6 0"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="7" rx="3.5"/><rect x="3" y="13" width="18" height="7" rx="3.5"/><circle cx="16.5" cy="7.5" r="1.8" fill="currentColor"/><circle cx="7.5" cy="16.5" r="1.8" fill="currentColor"/></svg><span>Mon Jun 10&nbsp; 9:41 AM</span></div></div>`;
@@ -253,7 +268,7 @@ function show(n, arg){ const same = cur === n, h = (n === 'work' ? '' : DESK) + 
   if (n === 'making' && !SHOT) setTimeout(() => { if (cur === 'making') show('customize'); }, 2600);
   if (n === 'name' && !SHOT) q('#nm').focus(); save(); mark(); }
 const redraw = () => cur === 'work' ? widget() : show(cur);
-function say(t){ t = t.trim(); if (!t) return; LOG.push(['me', esc(t)]); log('chat', t.slice(0, 60));
+function say(t){ t = t.trim(); if (!t) return; const ci = q('#ci'); if (ci){ ci.value = ''; ci.parentNode.querySelector('button').classList.remove('on'); } LOG.push(['me', esc(t)]); log('chat', t.slice(0, 60));
   const when = /끝나|뒤|나중|이따/.test(t), rest = /쉬|힘들|피곤|지쳐|휴식/.test(t);
   if (when && VIEW.prop === 'later') choose('나중에', t.slice(0, 20));
   LOG.push(['', when ? '알겠어! 그때 다시 말 걸게.' : rest ? '고생했어. 잠깐 쉬어 갈까?<br>휴식 탭에서 골라줘.' : '응, 듣고 있어.<br>쉬고 싶으면 말해줘.']);
@@ -273,18 +288,18 @@ const ACT = {
   twChip: c => { U.chip = c; const i = q('#twIn'); if (!i.value.trim() || /^(대표|착용|디테일|색상)_?$/.test(i.value.trim())) U.draft = c + '_'; else U.draft = i.value; twRefresh(true); },
   twDone: () => { const it = TW[U.i]; if (!it) return; log('item_done', `${TWP[it.part]} #${U.i+1}${U.chip ? ' [' + U.chip + ']' : ''} · ${U.draft.trim()}`); U.ans[U.i] = {text:U.draft, chip:U.chip}; U.done.push(U.i); let j = 0; while (j < TW.length && U.done.includes(j)) j++; U.i = j; const a = U.ans[j] || {}; U.draft = a.text || ''; U.chip = a.chip || null; twRefresh(true); },
   twBack: () => { if (TW[U.i]) U.ans[U.i] = {text:U.draft, chip:U.chip}; const j = U.done.pop(), a = U.ans[j] || {}; log('item_back', '#' + (j+1)); U.i = j; U.draft = a.text || ''; U.chip = a.chip || null; twRefresh(true); },
-  pill: () => { if (VIEW.ov && !shEnd) return; if (VIEW.closed){ VIEW.closed = false; widget(); log('widget_open', '상단바'); } else if (!VIEW.prop && VIEW.stage === 1) setStage(2, 'track', '상단바'); },
+  pill: () => { if (VIEW.ov && !shEnd) return; if (VIEW.rest && !shEnd){ VIEW.stage = 1; setProp('dim'); return; } if (VIEW.closed){ VIEW.closed = false; widget(); log('widget_open', '상단바'); } else if (!VIEW.prop && VIEW.stage === 1) setStage(2, 'track', '상단바'); },
   wx: () => { if (VIEW.prop){ choose('닫기'); setStage(1, '', '닫기'); } else if (VIEW.stage > 1) setStage(1, '', '닫기'); else { VIEW.closed = true; widget(); log('widget_close', '위젯 숨김'); toast('상단바의 작은 나를 누르면 다시 나와요'); } },
   px: () => { choose('닫기'); setStage(1, '', '제안 닫기'); },
-  stage: (n, t) => setStage(+n, t, '버튼'), nav: t => { if (VIEW.prop){ if (t !== 'me') setStage(2, t, '채팅에서 메뉴'); return; } VIEW.tab = t; VIEW.ddm = ''; widget(); }, chatBig: () => chatSize(true, '버튼'), dimX: () => { log('dim_skip', '화면 안 가리고 쉼'); setProp(''); }, more: () => VIEW.stage === 3 ? toast('최근 흐름을 모두 보고 있어요') : setStage(3, '', '더보기'),
+  stage: (n, t) => setStage(+n, t, '버튼'), nav: t => { if (VIEW.prop){ if (t !== 'me') setStage(2, t, '채팅에서 메뉴'); return; } VIEW.tab = t; VIEW.ddm = ''; widget(); }, chatBig: () => chatSize(true, '버튼'), restOpen: () => setProp('dim'), eye: () => { VIEW.noT = !VIEW.noT; log('time_hide', VIEW.noT ? '시간 숨김' : '시간 보임'); widget(); }, dimX: () => { log('rest_card_close', '쉬는 중 카드 닫음'); setProp(''); toast('위젯을 누르면 쉬는 시간을 다시 볼 수 있어요'); }, more: () => VIEW.stage === 3 ? toast('최근 흐름을 모두 보고 있어요') : setStage(3, '', '더보기'),
   dd: k => { VIEW.ddm = VIEW.ddm === k ? '' : k; widget(); }, st: (i, k) => { S.todo[i][1] = +k; VIEW.ddm = ''; save(); widget(); }, col: k => { VIEW.col[k] = !VIEW.col[k]; widget(); },
   later: () => { choose('거절', '나중에 쉴게'); LOG.push(...ASKED); setProp('later'); },
   accept: () => { choose('수락'); modal(); }, say: t => say(t), send: () => say(q('#ci').value),
-  mx: () => { log('rest_cancel', '문 앞에서 닫음'); VIEW.ov = ''; q('#ovl').innerHTML = ''; setStage(1, '', '닫기'); },
-  kind: i => { kind = RK[i][0]; document.querySelectorAll('.kinds button').forEach((b, k) => b.classList.toggle('on', k === +i)); },
+  mx: () => { log('rest_cancel', '쉴 방법 고르다 닫음'); VIEW.ov = ''; q('#ovl').innerHTML = ''; setStage(1, '', '닫기'); },
+  kind: i => { kind = RK[i][0]; MEMO = q('#memo').value.trim(); if (MEMO) log('rest_memo', MEMO); startRest(modMin, '쉴 방법 고름'); },
   rest: k => { shStop(); log('self_rest', k); VIEW.stage = 1; widget(); if (k === 'long') modal(); else short(k, '직접 고름'); },
-  free: () => { log('self_rest', restMin + '분'); startRest(restMin, '시간 정해서 쉬기'); },
-  sleep, wake: () => endRest('일하러 가기'), mute: () => { S.mute = !S.mute; q('.snd').classList.toggle('off', S.mute); },
+  free: () => { kind = ''; MEMO = ''; log('self_rest', restMin + '분'); startRest(restMin, '시간 정해서 쉬기'); },
+  sleep, wake: () => endRest('일하러 가기'), mute: () => { S.mute = !S.mute; S.mute ? rainOff() : rainOn(); q('.snd').classList.toggle('off', S.mute); },
   hide: () => { S.hide = !S.hide; save(); q('.slp').classList.toggle('hid', S.hide); q('.hb .tg').classList.toggle('on', S.hide); },
   moreAsk: () => setProp('more'), moreBack: () => setProp('back'), moreGo: () => startRest(moreMin, '조금 더 쉬기'),
   resume: () => { setStage(1, '', '시작하기'); resumed('긴 쉼'); log('resume', '시작하기'); const i = q('#twIn'); if (i) i.focus(); }};
@@ -298,6 +313,7 @@ document.addEventListener('input', e => { const t = e.target;
   if (t.id === 'nm') q('#nmGo').disabled = !t.value.trim();
   else if (t.dataset.t){ S.todo[t.dataset.t][0] = t.value; save(); }
   else if (t.id === 'rr'){ restMin = +t.value; t.style.setProperty('--p', (restMin-1)/29*100 + '%'); q('#rv').textContent = restMin + '분'; }
+  else if (t.id === 'dr'){ modMin = +t.value; t.style.setProperty('--p', (modMin-1)/14*100 + '%'); q('#dt').textContent = modMin + '분'; q('#dt').style.left = modX(modMin) + 'px'; }
   else if (t.id === 'mr'){ moreMin = +t.value; t.style.setProperty('--p', (moreMin-1)/14*100 + '%'); q('#mt').textContent = moreMin + '분'; q('#mt').style.left = tipX(moreMin) + 'px'; q('#mg').textContent = moreMin + '분 쉬기'; }
   else if (t.id === 'ci') t.parentNode.querySelector('button').classList.toggle('on', !!t.value.trim()); });
 document.addEventListener('keydown', e => { if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return; if (e.target.id === 'ci') say(e.target.value); else if (e.target.id === 'nm' && e.target.value.trim()) q('#nmGo').click(); });
@@ -308,15 +324,15 @@ let W = 1440, H = 900;   // 실제 크기(1배)로 두고 남는 만큼 넓힌�
 function fit(){ sc = Math.min(innerWidth/1440, innerHeight/900, 1); W = innerWidth/sc; H = innerHeight/sc; stage.style.width = W + 'px'; stage.style.height = H + 'px'; stage.style.transform = `scale(${sc})`; }
 addEventListener('resize', fit); fit();
 const pt = e => [Math.round(e.clientX/sc), Math.round(e.clientY/sc)];
-document.addEventListener('pointerdown', e => { const [px, py] = pt(e), el = e.target.closest('[data-a],input,textarea,[data-drag],[data-hd]'); const label = el ? (el.getAttribute('aria-label') || el.textContent || el.title || '').replace(/[\s|]+/g, ' ').trim().slice(0, 24) : '';
-  log('tap', `${px},${py}|${stateId()}|${el ? el.dataset.a || (el.dataset.hd !== undefined ? 'resize' : el.dataset.drag !== undefined ? 'drag' : 'input') : e.target.closest('[data-w1]') ? 'widget-body' : e.target.closest('[data-ov]') ? 'rest-dismiss' : ''}|${label}|${Math.round(W)}x${Math.round(H)}`); }, true);
+document.addEventListener('pointerdown', e => { const [px, py] = pt(e), el = e.target.closest('[data-a],input,textarea,[data-hd]'); const label = el ? (el.getAttribute('aria-label') || el.textContent || el.title || '').replace(/[\s|]+/g, ' ').trim().slice(0, 24) : '';
+  log('tap', `${px},${py}|${stateId()}|${el ? el.dataset.a || (el.dataset.hd !== undefined ? 'resize' : 'input') : e.target.closest('[data-w1]') ? 'widget-body' : e.target.closest('[data-ov]') ? 'rest-dismiss' : ''}|${label}|${Math.round(W)}x${Math.round(H)}`); }, true);
 for (const ev of ['paste','drop']) document.addEventListener(ev, e => { e.preventDefault(); log('paste_blocked', ev); }, true);
 
-/* ── 끌기: 위젯 크기 · 위젯 위치 · 문으로 보내기 ── */
+/* ── 끌기: 위젯 크기 · 위젯 위치 ── */
 const STEP = [80, 320, 560];   // 손잡이를 끈 거리(가로 + 세로). 넘을 때마다 크기가 한 단계씩 바뀐다
 document.addEventListener('pointerdown', e => {
-  const h = e.target.closest('[data-hd]'), c = e.target.closest('[data-drag]'), w = e.target.closest('[data-w1]'), [sx, sy] = pt(e);
-  if (e.target.closest('.rx') || !(h || c || w)) return; e.preventDefault(); let dx = 0, dy = 0; const p0 = VIEW.pos || [0, 0];
+  const h = e.target.closest('[data-hd]'), w = e.target.closest('[data-w1]'), [sx, sy] = pt(e);
+  if (e.target.closest('.rx') || !(h || w)) return; e.preventDefault(); let dx = 0, dy = 0; const p0 = VIEW.pos || [0, 0];
   // 크기 조절: 늘어나는 그림 없이, 정해 둔 거리를 넘는 순간 다음 크기로 바로 바뀐다. 손을 떼지 않고 되돌리면 다시 바뀐다
   const LV = VIEW.prop === 'later' ? ['작게','크게',2,3] : [1,2,3], lv0 = h ? LV.indexOf(VIEW.prop === 'later' ? (VIEW.big ? '크게' : '작게') : VIEW.stage) : 0; let lv = lv0;
   const snap = () => { const g = dy - dx, at = k => k > 0 ? STEP[k-1] : -STEP[-k-1]; let n = lv;
@@ -325,15 +341,12 @@ document.addEventListener('pointerdown', e => {
     if (n === lv) return; const how = n > lv ? '끌어서 키움' : '끌어서 줄임'; lv = n;
     if (typeof LV[n] === 'string'){ VIEW.prop = 'later'; VIEW.stage = 1; VIEW.pos = p0; chatSize(LV[n] === '크게', how); } else { VIEW.pos = LV[n] === 1 ? p0 : null; setStage(LV[n], VIEW.prop ? 'me' : '', how); } };
   if (h){ try { q('#wg').setPointerCapture(e.pointerId); } catch {} document.body.classList.add('rs'); }
-  if (c) c.classList.add('dr');
   const mv = ev => { const [a, b] = pt(ev); dx = a - sx; dy = b - sy;
     if (h) snap();
-    else if (c){ c.style.transform = `translate(${dx}px,${dy}px)`; q('[data-door]').classList.toggle('hot', dx > 300); }
     else q('#wg').style.transform = `translate(${p0[0]+dx}px,${p0[1]+dy}px)`; };
   const up = () => { document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up);
     if (h){ document.body.classList.remove('rs'); if (lv === lv0) log('resize_miss', Math.round(dy - dx)); }
-    else if (c){ if (dx > 300 && Math.abs(dy) < 220){ const m = q('#memo').value.trim(); if (m) log('rest_memo', m.slice(0, 80)); startRest(10, '문으로 끌어다 놓음'); } else { c.classList.remove('dr'); c.style.transform = ''; q('[data-door]').classList.remove('hot'); if (dx || dy) log('drag_miss', `${Math.round(dx)},${Math.round(dy)}`); } }
-    else if (Math.abs(dx) + Math.abs(dy) > 6){ VIEW.pos = [Math.max(224 - W, Math.min(0, p0[0]+dx)), Math.max(-10, Math.min(H - 260, p0[1]+dy))]; widget(); log('widget_move', VIEW.pos.map(Math.round).join(',')); } else log('widget_tap', '위젯을 눌렀지만 반응 없음'); };
+    else if (Math.abs(dx) + Math.abs(dy) > 6){ VIEW.pos = [Math.max(224 - W, Math.min(0, p0[0]+dx)), Math.max(-10, Math.min(H - 260, p0[1]+dy))]; widget(); log('widget_move', VIEW.pos.map(Math.round).join(',')); } else if (VIEW.rest && VIEW.stage === 1){ log('rest_card_open', '위젯을 누름'); setProp('dim'); } else log('widget_tap', '위젯을 눌렀지만 반응 없음'); };
   document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up); });
 
 /* ── 구간별 제안 시각 ── */
@@ -347,7 +360,7 @@ function schedule(){ const at = (s, f) => { const go = () => { if (f() === false
 function shot(id){ document.body.classList.add('shot'); S = Object.assign(base(), {name:'작은 나', manual:true}); const [s, sub] = id.split(':');
   if (s === 'customize') S.tab = sub || 'hair'; if (s === 'home' && sub){ S.day = 2; S.longOn = false; VIEW.det = true; } if (!SCR[s] && !/^splash[1-4]$/.test(s)) return; show(s); if (s !== 'work' || !sub) return;
   if (SH[sub]) short(sub, ''); else if (sub === 'door') modal(); else if (sub === 'sleep'){ S.hide = false; sleep(); } else if (/^w2-/.test(sub)) setStage(2, sub.slice(3), ''); else if (/^w[13]$/.test(sub)) setStage(+sub[1], '', '');
-  else { if (sub === 'later') LOG.push(...ASKED); if (sub === 'back') lastWhat = '10분이'; setProp(sub); } }
+  else { if (sub === 'later') LOG.push(...ASKED); if (sub === 'back') lastWhat = '10분이'; if (sub === 'dim'){ slSec = 60; slFrom = Date.now() - 43000; } setProp(sub); } }
 setInterval(clock, 1000);
 if (SHOT) shot(SHOT);
 else if (SEG <= 1) show('splash1');

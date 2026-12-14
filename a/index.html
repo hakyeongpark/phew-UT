@@ -1779,7 +1779,7 @@ const restCardHTML = (again) => `<div class="lcard">
     <div class="stg"><img src="${A('c2/leave')}" style="top:1px;width:133px" alt="문을 열고 나가는 작은 나"><button class="x" data-act="justRest" aria-label="닫기">${PI.x}</button></div>
     <div class="say">${again ? '잘 쉬고 있어?' : '다녀올게. 돌아오면 문 두드려 줘.'}</div>
     <div class="lopt">${SLEEP_ICO}<div><div class="t">화면도 같이 재워 둘까?</div><div class="d">${UT.on ? (UT.restLabel || 10) : restSecs/60}분 쉬는 동안 화면도 같이 쉬어요.<br>쉬는 시간이 끝나면 다시 켜져요.</div></div></div>
-    <div class="row"><button class="db m outl" data-act="justRest">그냥 쉴게</button><button class="db m point" data-act="go" data-to="sleep">재워 줘</button></div></div>`;
+    <div class="row">${again ? '<button class="db m outl" data-act="go" data-to="resume">일하러 가기</button>' : '<button class="db m outl" data-act="justRest">그냥 쉴게</button>'}<button class="db m point" data-act="go" data-to="sleep">재워 줘</button></div></div>`;
 function startRestClock(onDone){
   let sec = 0; const v = q('#widget .v');
   every(1000, ()=>{ sec++; if (v && sec % 60 === 0) v.textContent = `${sec/60}분째`; if (sec >= restSecs) { clearTimers(); onDone(); } });
@@ -3094,7 +3094,8 @@ document.addEventListener('pointermove', e => { if (!WD) return;
   S.wpos = {x:Math.round(x), y:Math.round(y)}; WD.w.style.left = S.wpos.x + 'px'; WD.w.style.top = S.wpos.y + 'px'; WD.w.style.right = 'auto'; wPlace(); });
 const wdEnd = () => { if (!WD) return; const d = WD; WD = null; if (!d.on) return; d.w.classList.remove('dragging'); WDC = Date.now(); if (UT.on) utLog('widget_move', S.wpos.x + ',' + S.wpos.y); };
 document.addEventListener('pointerup', wdEnd); document.addEventListener('pointercancel', wdEnd);
-document.addEventListener('click', e => { if (Date.now() - WDC < 350 && e.target.closest && e.target.closest('#widget')){ e.stopPropagation(); e.preventDefault(); } }, true);
+document.addEventListener('click', e => { const wg = e.target.closest && e.target.closest('#widget'); if (!wg) return; if (Date.now() - WDC < 350){ e.stopPropagation(); e.preventDefault(); return; }
+  if (UT.on && !e.target.closest('.wmin') && q('#layer .bubble[data-act="utOpen"]')){ e.stopPropagation(); e.preventDefault(); utLog('bubble_open', (UT.pendingKind || UT.kind) + ' · 위젯'); utCard(UT.pendingKind || UT.kind); } }, true);   // 말풍선이 떠 있을 때는 위젯을 눌러도 열린다
 document.addEventListener('click', e=>{
   const tb = e.target.closest('[data-tab]'); if (tb){ startTab(+tb.dataset.tab); return; }
   const sb = e.target.closest('[data-sub]'); if (sb){ startTab(activeTab, sb.dataset.sub); return; }
