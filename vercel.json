@@ -1,0 +1,5 @@
+{
+  "regions": ["icn1"],
+  "headers": [{ "source": "/(.*)", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }] }],
+  "redirects": [{ "source": "/a", "destination": "/a/" }, { "source": "/b", "destination": "/b/" }]
+}

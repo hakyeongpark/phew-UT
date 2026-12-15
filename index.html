@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>phew 2차 UT</title>
+<link rel="icon" href="brand/favicon.svg" type="image/svg+xml"><link rel="icon" href="brand/favicon.png" type="image/png" sizes="120x120"><link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
+<meta name="description" content="스스로를 밀어붙이는 자율노동자에게 ‘작은 나’를 통한 부드러운 휴식을 제안하는 솔루션"><meta property="og:type" content="website"><meta property="og:site_name" content="phew"><meta property="og:title" content="phew"><meta property="og:description" content="스스로를 밀어붙이는 자율노동자에게 ‘작은 나’를 통한 부드러운 휴식을 제안하는 솔루션"><meta property="og:image" content="https://phew-ut2.vercel.app/brand/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="phew"><meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="runner.css">
+</head>
+<body>
+<div id="app"></div>
+<script src="plan.js"></script>
+<script>
+/* 참가자 화면. 시간, 질문 목록, 메모는 여기 보이지 않는다(진행자 화면 host.html) */
+(() => {
+const $ = document.getElementById('app'), code = (new URLSearchParams(location.search).get('r') || '').toLowerCase(), KEY = 'phew-ab-p-' + code;
+let P = null, box = null;
+const on = (id, f) => document.getElementById(id).onclick = f;
+const page = h => { box = null; $.innerHTML = `<main class="wrap"><section class="panel">${h}</section></main>`; scrollTo(0, 0); };
+const keep = () => { seal(); try { localStorage.setItem(KEY, JSON.stringify(P)); } catch {} };
+
+/* ── 기록 보내기: packs[n-1] = n번째 묶음. 기록 원문은 이 브라우저에 남고, 실패하면 다시 보낸다 ── */
+let buf = [], busy = false, beat = 0, lastCmd = 0, want = [], gone = false;
+const ev = (k, o) => { buf.push({k, at:Date.now(), ...o}); if (k !== 'row') setTimeout(pump, 0); };
+function seal(){ while (buf.length){ P.packs.push(buf.splice(0, 200)); } }
+async function pump(){
+  if (!P || busy || gone) return; if (buf.length){ seal(); keep(); }
+  const ns = []; for (let n = P.sent + 1; n <= P.packs.length && ns.length < 8; n++) ns.push(n);
+  const re = want.filter(n => n <= P.sent).slice(0, 8), now = Date.now(); if (!ns.length && !re.length && now - beat < (rest() ? 900 : 2500)) return;
+  busy = true;
+  try { const top = ns.length ? ns[ns.length-1] : P.sent;
+    const j = await api({op:'push', r:code, sid:P.sid, packs:[...re, ...ns].map(b => ({b, ev:P.packs[b-1]})), head:top, beat:true, live:rest()});
+    P.sent = top; beat = now; if (ns.length) keep(); want = j.ctl ? j.ctl.want.filter(n => !re.includes(n)) : []; if (j.ctl && j.ctl.cmd) obey(j.ctl.cmd);
+  } catch (e) { beat = now; }
+  busy = false; const f = document.getElementById('left'); if (f) f.textContent = P.sent < P.packs.length || buf.length ? '기록을 보내고 있어요. 이 창을 닫지 말아주세요.' : '기록을 모두 보냈어요. 이제 창을 닫아도 돼요.';
+}
+setInterval(pump, 1000);
+/* 같은 묶음을 Supabase에도 바로 넣는다(백업). 진행자 화면이 꺼져 있어도 남는다. P.sb = 거기까지 넣은 묶음 번호 */
+let sbBusy = false;
+async function sbPump(){ if (!P || sbBusy || gone) return; P.sb = P.sb || 0; const ps = []; for (let n = P.sb + 1; n <= P.packs.length && ps.length < 8; n++) ps.push({b:n, ev:P.packs[n-1]}); if (!ps.length) return;
+  sbBusy = true; try { await sbPacks(code, P.sid, ps); P.sb = ps[ps.length-1].b; keep(); } catch (e) {} sbBusy = false; }
+setInterval(sbPump, 2000);
+/* 쉼 제안까지 남은 시간(과제 3·4). 진행자 화면에만 보인다 */
+function rest(){ try { const w = P.st === 'run' && box && box.fr.contentWindow; return w && w.abRest ? {i:P.at, ...w.abRest.list()} : null; } catch { return null; } }
+function obey(c){ if (!c || c.id === P.cmd || P.st === 'done') return;
+  if (c.act === 'end'){ P.cmd = c.id; keep(); if (box) box.fin(false, '진행자가 UT를 종료함', true); else go('done'); return; }
+  /* 진행자가 고른 단계로 바로 이동한다. 앞뒤 어디든 갈 수 있고, 열려 있던 과제는 못 마친 것으로 남긴다 */
+  if (c.act === 'jump'){ P.cmd = c.id; keep(); if (!P.steps[c.to]) return; document.querySelectorAll('.zoom').forEach(z => z.remove()); const mv = () => { P.at = c.to; begin(); }; box ? box.fin(false, '진행자가 다른 단계로 이동함', mv) : mv(); return; }
+  if (c.i !== P.at || c.st !== P.st) return; P.cmd = c.id; keep();
+  if (c.act === 'rest'){ if (rest()) box.fr.contentWindow.abRest.set(c.k, c.l); return; }
+  if (P.st === 'run' && box) box.fin(c.act === 'ok', T().judge ? (c.act === 'ok' ? '진행자가 성공으로 표시' : '진행자가 실패로 표시') : c.act === 'ok' ? '진행자가 마침' : '진행자가 넘김'); else if (P.st === 'wait') adv(); else if (P.st === 'scene') run(); else if (P.st === 'intro') begin(); }
+
+/* ── 흐름 ── */
+const go = st => { P.st = st; ev('stage', {i:P.at, st}); keep(); ({intro, scene, talk, wait, done})[st](); };
+const step = () => P.steps[P.at], T = () => PLAN.find(p => p.id === step().task);
+function adv(){ P.at++; const s = step(); go(!s ? 'done' : s.type === 'run' ? 'scene' : 'talk'); }
+function full(){ const d = document.documentElement; if (!document.fullscreenElement && d.requestFullscreen) d.requestFullscreen().catch(() => {}); }
+function begin(){ const s = step(); go(s.type === 'run' ? 'scene' : 'talk'); }
+function intro(){ page(`<p class="k">phew</p><h1>일하는 나를 지켜보다가, 쉴 때를 챙겨주는 서비스예요</h1><p class="lead">나를 닮은 ‘작은 나’가 컴퓨터 화면 한쪽에 함께 있어요. 오래 앉아 있거나 지쳐 보이면 잠깐 쉬자고 말을 걸어요.</p>
+  <p class="lead">오늘은 과제마다 A안과 B안을 차례로 써볼 거예요. 하는 일은 같고 화면만 달라요. 여러분을 평가하는 게 아니라 화면을 평가하는 자리예요. 떠오르는 생각은 소리 내어 말해주세요.</p><p class="lead" style="font-size:15px">화면에서 하는 행동과 입력한 내용은 진행자에게 실시간으로 전해지고 기록돼요. 글을 옮겨 적을 때 복사·붙여넣기는 쓸 수 없어요.</p>
+  <div class="foot"><span></span><button class="b pri" id="n">시작할게요</button></div>`); on('n', () => { full(); begin(); }); }
+function scene(){ const s = step(), p = T(), again = s.i && (P.ran || []).includes(P.at - 1);   // 첫 번째 안을 건너뛰었으면 상황 설명을 다시 보여준다
+  page(`<p class="k">과제 ${p.id}</p><h1>${again ? `같은 과제를 이번에는 ${plan(s.v)}으로 해볼게요` : p.scene}</h1>${again ? `<p class="lead">상황과 할 일은 방금과 똑같아요. 화면만 ${plan(s.v)}으로 바뀌어요.</p>` : s.i ? `<p class="lead">이번 과제는 ${plan(s.v)}으로 해볼게요.</p>` : `<p class="lead">같은 과제를 ${plan(s.v)}과 ${plan(s.v === 'a' ? 'b' : 'a')}으로 차례로 한 번씩 해봐요. 먼저 ${plan(s.v)}이에요.</p>`}<div class="todo">${p.todo}<small>${p.end}</small></div>${p.note ? `<p class="sm" style="margin-top:14px">${p.note}</p>` : ''}
+  <div class="foot"><span></span><button class="b pri" id="n">${plan(s.v)} 열기</button></div>`); on('n', () => { full(); run(); }); }
+function run(){ if (box) return; const s = step(), p = T(), i = P.at; let t0 = Date.now(), ended = false, early = [];   // early: 화면이 다 뜨기 전에 온 기록
+  P.st = 'run'; P.ran = [...(P.ran || []), i]; keep();
+  const d = document.createElement('div'); d.id = 'run'; d.style.visibility = 'hidden';   // 다 불러온 뒤에 한 번에 보여준다
+  d.innerHTML = `<iframe src="${s.v}/?seg=${s.task}" title="${plan(s.v)}" allow="fullscreen"></iframe><details class="tip"><summary>과제 보기</summary><div><p>${p.todo}</p></div></details>`;
+  $.append(d); const fr = d.querySelector('iframe');
+  box = {fr, fin: (ok, why, stop) => { if (ended) return; ended = true; box = null; if (!early) ev('end', {i, ms:Date.now() - t0, ok, why}); typeof stop === 'function' ? stop() : stop ? go('done') : adv(); }, row: r => { const o = {i, t:r.t, s:r.screen, y:r.type, d:r.detail}; early ? early.push(o) : ev('row', o); }};
+  fr.onload = () => { if (ended) return; t0 = Date.now(); d.style.visibility = ''; const w = $.querySelector('.wrap'); if (w) w.remove(); ev('stage', {i, st:'run'}); early.forEach(o => ev('row', o)); early = null; fr.contentWindow.focus(); }; }
+addEventListener('message', e => { if (e.origin !== location.origin || !box || e.source !== box.fr.contentWindow || !e.data || !e.data.ab) return; if (e.data.row) box.row(e.data.row); if (e.data.done){ const b = box; setTimeout(() => b.fin(true, '화면에서 마침'), 400); } });
+const scale = (n, name, label) => `<div class="sc"><span>${label}</span><div>${Array.from({length:n}, (_, k) => `<label><input type="radio" name="${name}" value="${k+1}" aria-label="${label} ${k+1}점"><b>${k+1}</b></label>`).join('')}</div></div>`;
+const val = n => { const e = document.querySelector(`[name="${n}"]:checked`); return e ? (isNaN(e.value) ? e.value : +e.value) : null; };
+/* 평가 화면의 작은 그림을 누르면 화면 가득 크게 보여준다. 아무 곳이나 누르거나 Esc로 닫는다 */
+function zoom(d){ const w = Math.min(innerWidth - 80, (innerHeight - 150)*1.6), z = document.createElement('div'); z.className = 'zoom'; z.setAttribute('role', 'dialog'); z.setAttribute('aria-modal', 'true'); z.setAttribute('aria-label', d.dataset.n + ' 크게 보기'); z.tabIndex = -1;
+  z.innerHTML = `<figure><div class="shot" style="width:${w}px"><iframe src="${d.firstChild.getAttribute('src')}" title="${d.dataset.n}" tabindex="-1" style="transform:scale(${w/1440})"></iframe></div><figcaption>${d.dataset.n} · 아무 곳이나 누르면 닫혀요</figcaption></figure>`;
+  const close = () => { z.remove(); removeEventListener('keydown', key); d.focus(); }, key = e => { if (e.key === 'Escape') close(); }; z.onclick = close; addEventListener('keydown', key); document.body.append(z); z.focus(); }
+function talk(){ const s = step(), p = T(); page(`<p class="k">과제 ${p.id}</p><h1>A안과 B안은 어땠나요?</h1>
+  <div class="seen">${[0, 1].map(i => `<figure><div class="shot" role="button" tabindex="0" aria-label="${plan(s.o[i])} 크게 보기" data-n="${plan(s.o[i])}"><iframe src="${s.o[i]}/?shot=${encodeURIComponent(SHOTS[p.id][s.o[i]])}" title="${plan(s.o[i])}" tabindex="-1"></iframe></div><figcaption>${plan(s.o[i])}</figcaption></figure>`).join('')}</div><p class="sm" style="text-align:center;margin:0 0 8px">그림을 누르면 크게 볼 수 있어요.</p>
+  ${p.ask.map((q, k) => `<fieldset><legend>${k + 1}. ${q}</legend>${p.pick ? `<div class="sc pk"><div>${s.o.split('').map(v => `<label><input type="radio" name="q${k}" value="${v}"><b>${plan(v)}</b></label>`).join('')}</div></div>` : `${scale(10, 'q'+k+'0', plan(s.o[0]))}${scale(10, 'q'+k+'1', plan(s.o[1]))}<div class="ends"><span>1 전혀 아니다</span><span>10 매우 그렇다</span></div>`}<input type="text" class="why" id="w${k}" maxlength="400" autocomplete="off" aria-label="${k + 1}번 이유" placeholder="이유를 적어주세요. 말로 해도 괜찮아요"></fieldset>`).join('')}
+  <p class="sm" id="miss" role="alert" style="margin-top:24px;color:var(--pt)"></p><div class="foot" style="margin-top:12px"><span></span><button class="b pri" id="n">다 골랐어요</button></div>`);
+  document.querySelectorAll('.shot').forEach(d => { d.firstChild.style.transform = `scale(${d.clientWidth/1440})`; d.onclick = () => zoom(d); d.onkeydown = e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); zoom(d); } }; });
+  document.querySelectorAll('fieldset').forEach(x => x.onchange = () => { document.getElementById('miss').textContent = ''; });
+  on('n', () => { const sc = {a:[], b:[]}, picks = []; let miss = 0;
+    p.ask.forEach((_, k) => { if (p.pick){ picks[k] = val('q'+k); if (!picks[k] && !miss) miss = k + 1; } else [0, 1].forEach(i => { const v = val('q'+k+i); if (v === null && !miss) miss = k + 1; sc[s.o[i]][k] = v; }); });
+    if (miss){ document.getElementById('miss').textContent = `${miss}번 질문에 아직 고르지 않은 곳이 있어요.`; return; }
+    ev('score', {i:P.at, q:2, scores:sc, picks, why:p.ask.map((_, k) => document.getElementById('w'+k).value.trim())}); go('wait'); }); }
+function wait(){ const last = P.at === P.steps.length - 1; page(`<h1>잠깐 이야기 나눠요</h1><p class="lead">진행자와 이야기를 마치면 ${last ? '마무리할게요' : '다음 과제로 넘어가요'}.</p><div class="foot"><span></span><button class="b" id="n">${last ? '마치기' : '다음 과제로'}</button></div>`); on('n', adv); }
+function done(){ page(`<h1>수고하셨어요. 정말 고마워요!</h1><p class="lead" id="left">기록을 보내고 있어요. 이 창을 닫지 말아주세요.</p>`); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
+addEventListener('pagehide', () => { if (P) keep(); });   // 아직 못 보낸 기록도 남겨서, 다시 열면 이어서 보낸다
+addEventListener('beforeunload', e => { if (P && (box || P.sent < P.packs.length || buf.length)) e.preventDefault(); });
+
+/* ── 들어오기 ── */
+(async () => {
+  if (!code) return page(`<p class="k">phew 2차 UT</p><h1>진행자가 보낸 링크로 들어와 주세요</h1><p class="lead">참가자마다 링크가 달라요.</p><div class="foot"><span></span><a class="b" href="host.html">진행자예요</a></div>`);
+  try { P = JSON.parse(localStorage.getItem(KEY)); } catch {}
+  if (!P) try { const {conf} = await joinRoom(code); P = {sid:Math.random().toString(36).slice(2, 12).padEnd(6, '0'), steps:conf.steps, at:0, st:'intro', packs:[], sent:0, cmd:''};
+    for (const k of ['ab-state-a', 'ab-state-b']) localStorage.removeItem(k); for (const k of Object.keys(localStorage)) if (k.startsWith('phew-ab-p-')){ const o = JSON.parse(localStorage[k] || '{}'); if (o.st === 'done' && o.sent >= (o.packs || []).length) localStorage.removeItem(k); } }
+  catch (e) { return page(`<h1>${e.code === 404 || e.code === 400 ? '이 링크는 지금 열려 있지 않아요' : '연결이 잠깐 끊겼어요'}</h1><p class="lead">${e.code === 404 || e.code === 400 ? '진행자에게 새 링크를 받아주세요.' : '인터넷 연결을 확인하고 다시 시도해주세요.'}</p><div class="foot"><span></span><button class="b pri" onclick="location.reload()">다시 시도</button></div>`); }
+  go(P.st === 'run' ? 'scene' : P.st);
+})();
+})();
+</script>
+</body>
+</html>
